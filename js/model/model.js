@@ -1,21 +1,23 @@
 import { fetchGoogleFont, injectProjectFonts } from '../assets.js';
 import { CanvasMenu } from '../canvas-menu.js';
 import { Canvas } from '../canvas.js';
+import { Documents } from '../documents.js';
 import { ExportVideo } from '../export-video.js';
 import { Export } from '../export.js';
 import { Focus } from '../focus.js';
 import { Globals } from '../globals.js';
 import { Layout } from '../layout.js';
-import { LocalStorageHandler } from '../local-storage.js';
 import { Menu } from '../menu.js';
+import { ProjectStore } from '../project-store.js';
 import { Properties } from '../properties.js';
 import { Shortcuts } from '../shortcuts.js';
 import { Timeline } from '../timeline.js';
 import { Tools } from '../tools.js';
+import { applyEffect, splitKeyframe } from './effects.js';
 import {
-	applyLayerStyle, createDemoProject, createKeyframe, createLayer, createProject, DEFAULT_STATE, escapeXml, getLayerState,
+	applyLayerStyle, cloneData, createDemoProject, createKeyframe, createLayer, createProject, DEFAULT_STATE, escapeXml, getLayerState,
 	governingKeyframe, importSvgProject, keyframeAt, normalizeProject, pickState, setLayerTextContent,
-	sortKeyframes, splitLayerContent,
+	newId, sortKeyframes, splitLayerContent,
 } from './project.js';
 
 // The open project (format v2, see project.js). Reassigned on load/undo, so always read it fresh.
@@ -29,6 +31,9 @@ export class Model {
 
 	currentFrame = 1;
 	selectedLayerId = null;
+	documents = []; // open animations: { id, project, undoStack, redoStack, currentFrame, selectedLayerId, handle, source, dirty }.
+	// handle: file that Save writes to; source: file it was opened from (SVG and v1 files are not overwritten)
+	activeDocumentId = null;
 	isPlaying = false;
 	isLooping = false;
 	undoStack = [];
@@ -46,6 +51,7 @@ export class Model {
 		new Canvas().init();
 		new CanvasMenu().init();
 		new Menu().init();
+		new Documents().init();
 		new Timeline().init();
 		new Properties().init();
 		new Tools().init();
@@ -55,33 +61,98 @@ export class Model {
 
 		this.isLooping = localStorage.getItem('sparkLoop') === 'true';
 
-		let project = null;
-		const saved = new LocalStorageHandler().getItem('currentProject');
-		if (saved) {
+		return this.restoreAutosave();
+	}
+
+	async restoreAutosave() {
+		const store = new ProjectStore();
+		const workspace = await store.get('workspace');
+		// Before tabs existed there was one autosaved project.
+		const saved = workspace
+			? await Promise.all(workspace.ids.map((id) => store.get(`document:${id}`)))
+			: [{ project: await store.get('currentProject'), dirty: true }];
+		new Documents().folder = workspace?.folder || null;
+		for (const [index, doc] of saved.entries()) {
+			if (!doc?.project) continue;
 			try {
-				project = normalizeProject(saved);
+				this.addDocument(normalizeProject(doc.project), { ...doc, id: workspace?.ids[index] });
 			} catch (e) {
-				console.warn('Model.init(): could not restore autosaved project', e);
+				console.warn('Model.restoreAutosave(): could not restore an autosaved project', e);
 			}
 		}
-		this.load(project || createDemoProject(), { remember: false });
+		if (this.documents.length === 0) this.addDocument(createDemoProject(), { untouched: true });
+		const active = this.documents.find((d) => d.id === workspace?.active) || this.documents[0];
+		this.activateDocument(active.id);
 	}
 
 	// ____________________________________ project lifecycle ____________________________________
 
-	load(project, { remember = true } = {}) {
-		this.stop();
-		ProjectVars = project;
-		injectProjectFonts(ProjectVars.fonts);
-		this.currentFrame = 1;
-		this.selectedLayerId = null;
-		this.undoStack = [];
-		this.redoStack = [];
+	/** Open a project in a new tab; an untouched start document makes room for it. */
+	load(project, { remember = true, dirty = false } = {}) {
+		const start = this.documents.find((d) => d.untouched);
+		const doc = this.addDocument(project, { dirty });
+		this.activateDocument(doc.id);
+		if (start) this.closeDocument(start.id);
 		if (remember) this.storeProjectFile();
-		this.autosave();
+	}
+
+	addDocument(project, { id = newId('doc'), handle = null, source = null, dirty = false, untouched = false } = {}) {
+		const doc = { id, project, handle, source, dirty, untouched, undoStack: [], redoStack: [], currentFrame: 1, selectedLayerId: null };
+		this.documents.push(doc);
+		return doc;
+	}
+
+	activeDocument() {
+		return this.documents.find((d) => d.id === this.activeDocumentId) || null;
+	}
+
+	documentName(doc) {
+		const project = doc.id === this.activeDocumentId ? ProjectVars : doc.project;
+		return doc.handle?.name || `${project.exportName || 'project'}.json`;
+	}
+
+	/** Copy the live state back into the active document. */
+	stashDocument() {
+		const doc = this.activeDocument();
+		if (!doc) return;
+		const { undoStack, redoStack, currentFrame, selectedLayerId } = this;
+		Object.assign(doc, { project: ProjectVars, undoStack, redoStack, currentFrame, selectedLayerId });
+	}
+
+	activateDocument(id) {
+		const doc = this.documents.find((d) => d.id === id);
+		if (!doc) return;
+		this.stop();
+		this.stashDocument();
+		this.storeDocuments();
+		this.activeDocumentId = id;
+		ProjectVars = doc.project;
+		this.undoStack = doc.undoStack;
+		this.redoStack = doc.redoStack;
+		this.currentFrame = doc.currentFrame;
+		this.selectedLayerId = doc.selectedLayerId;
+		injectProjectFonts(ProjectVars.fonts);
+		this.storeDocuments();
 		this.updateTitle();
 		this.notify('structure');
-		new Menu().refreshRecentFiles();
+	}
+
+	closeDocument(id) {
+		const index = this.documents.findIndex((d) => d.id === id);
+		if (index < 0) return;
+		if (this.documents.length === 1) this.addDocument(createProject(), { untouched: true });
+		const next = this.documents[index + 1] || this.documents[index - 1];
+		if (id === this.activeDocumentId) this.activateDocument(next.id);
+		this.documents.splice(index, 1);
+		new ProjectStore().remove(`document:${id}`);
+		this.storeDocuments();
+		new Documents().render();
+	}
+
+	markSaved(doc) {
+		doc.dirty = false;
+		this.storeDocuments();
+		this.updateTitle();
 	}
 
 	openProjectText(text) {
@@ -101,25 +172,41 @@ export class Model {
 	}
 
 	newProject({ width, height }) {
-		this.load(createProject({ width, height }), { remember: false });
+		this.load(createProject({ width, height }), { remember: false, dirty: true });
 	}
 
 	/** Keep the last 5 opened projects for File > Open Recent. */
-	storeProjectFile() {
-		const local = new LocalStorageHandler();
-		const list = local.getItem('projectFiles') || [];
-		list.push(JSON.stringify(ProjectVars));
-		while (list.length > 5) list.shift();
-		local.setItem('projectFiles', list);
+	async storeProjectFile() {
+		const store = new ProjectStore();
+		const project = cloneData(ProjectVars);
+		const list = await store.get('projectFiles') || [];
+		await store.set('projectFiles', [...list, project].slice(-5));
+		new Menu().refreshRecentFiles();
 	}
 
 	autosave() {
 		clearTimeout(this._autosaveTimer);
-		this._autosaveTimer = setTimeout(() => new LocalStorageHandler().setItem('currentProject', ProjectVars), 300);
+		this._autosaveTimer = setTimeout(() => this.storeDocuments(), 300);
+	}
+
+	/** Autosave the open tabs. Only documents that were not stored in this state yet are written. */
+	storeDocuments() {
+		clearTimeout(this._autosaveTimer);
+		this.stashDocument();
+		const store = new ProjectStore();
+		for (const doc of this.documents) {
+			if (doc.id !== this.activeDocumentId && doc.stored) continue;
+			doc.stored = true;
+			const { project, handle, source, dirty, untouched } = doc;
+			store.set(`document:${doc.id}`, { project, handle, source, dirty, untouched });
+		}
+		store.set('workspace', { ids: this.documents.map((d) => d.id), active: this.activeDocumentId, folder: new Documents().folder });
 	}
 
 	updateTitle() {
-		const fileLabel = `${ProjectVars.exportName || 'project'}.json`;
+		const doc = this.activeDocument();
+		const fileLabel = this.documentName(doc);
+		new Documents().render();
 		const nameEl = document.getElementById('currentFileName');
 		if (nameEl) nameEl.textContent = fileLabel;
 		document.title = `⚡ ${fileLabel} — Spark Studio`;
@@ -149,13 +236,19 @@ export class Model {
 
 	/** Call before every mutation of ProjectVars. */
 	snapshot() {
-		this.undoStack.push(JSON.stringify(ProjectVars));
+		this.undoStack.push(cloneData(ProjectVars));
 		if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
 		this.redoStack = [];
 	}
 
 	/** Call after every mutation of ProjectVars. */
 	changed(type) {
+		const doc = this.activeDocument();
+		if (!doc.dirty || doc.untouched) {
+			doc.dirty = true;
+			doc.untouched = false;
+			new Documents().render();
+		}
 		this.autosave();
 		this.notify(type);
 	}
@@ -167,8 +260,8 @@ export class Model {
 	restoreFrom(from, to) {
 		if (from.length === 0) return;
 		this.stop();
-		to.push(JSON.stringify(ProjectVars));
-		ProjectVars = JSON.parse(from.pop());
+		to.push(ProjectVars);
+		ProjectVars = from.pop();
 		if (!this.getLayer()) this.selectedLayerId = null;
 		this.currentFrame = Math.min(this.currentFrame, ProjectVars.frameLength);
 		this.changed('structure');
@@ -266,10 +359,10 @@ export class Model {
 		return `${base} ${n}`;
 	}
 
-	/** New layer above the selected one (Flash behaviour), with a keyframe on frame 1. */
-	addLayer({ name, content = '' } = {}) {
+	/** New layer above the selected one (Flash behaviour), with its first keyframe on `frame`. */
+	addLayer({ name, content = '', frame = 1 } = {}) {
 		this.snapshot();
-		const layer = createLayer({ name: name || this.nextLayerName(), content });
+		const layer = createLayer({ name: name || this.nextLayerName(), content, frame });
 		const index = Math.max(0, ProjectVars.layers.findIndex((l) => l.id === this.selectedLayerId));
 		ProjectVars.layers.splice(index, 0, layer);
 		this.selectedLayerId = layer.id;
@@ -290,6 +383,7 @@ export class Model {
 		this.addLayer({ name: this.nextLayerName(name), content: markup });
 	}
 
+	/** Centre an image on the stage; it appears from the playhead on. */
 	placeImage({ name, dataUrl, width, height }) {
 		const [vx, vy, stageWidth, stageHeight] = ProjectVars.viewBox;
 		const scale = Math.min(1, stageWidth * 0.8 / width, stageHeight * 0.8 / height);
@@ -301,6 +395,7 @@ export class Model {
 		this.addLayer({
 			name: this.nextLayerName(layerName),
 			content: `<image href="${escapeXml(dataUrl)}" x="${x}" y="${y}" width="${displayWidth}" height="${displayHeight}"/>`,
+			frame: this.currentFrame,
 		});
 	}
 
@@ -329,7 +424,7 @@ export class Model {
 		const layer = this.getLayer(id);
 		if (!layer) return;
 		this.snapshot();
-		const copy = JSON.parse(JSON.stringify(layer));
+		const copy = cloneData(layer);
 		copy.id = createLayer().id;
 		copy.name = `${layer.name} copy`;
 		ProjectVars.layers.splice(ProjectVars.layers.indexOf(layer), 0, copy);
@@ -423,6 +518,50 @@ export class Model {
 		this.changed('animation');
 	}
 
+	/** Drag a keyframe in the timeline; it stays between its neighbours. */
+	moveKeyframe(id, from, to) {
+		const layer = this.getLayer(id);
+		const kf = layer && keyframeAt(layer, from);
+		if (!kf || layer.locked) return;
+		const index = layer.keyframes.indexOf(kf);
+		const min = index > 0 ? layer.keyframes[index - 1].frame + 1 : 1;
+		const max = layer.keyframes[index + 1] ? layer.keyframes[index + 1].frame - 1 : ProjectVars.frameLength;
+		const frame = Math.max(min, Math.min(max, to));
+		if (frame === from) return;
+		this.snapshot();
+		kf.frame = frame;
+		this.currentFrame = frame;
+		this.changed('animation');
+	}
+
+	/** Let the selected layer appear at the playhead: everything before it is dropped. */
+	startLayerHere() {
+		const layer = this.getLayer();
+		const frame = this.currentFrame;
+		if (!layer || layer.locked || !getLayerState(layer, frame) || layer.keyframes[0].frame >= frame) return;
+		this.snapshot();
+		splitKeyframe(layer, frame);
+		layer.keyframes = layer.keyframes.filter((k) => k.frame >= frame);
+		this.changed('animation');
+	}
+
+	/** Effects menu: see effects.js. Works on a copy, so a refused effect leaves the project untouched. */
+	applyEffect(name, options = {}) {
+		this.stop();
+		const project = cloneData(ProjectVars);
+		let layerId;
+		try {
+			layerId = applyEffect(project, name, { ...options, layerId: this.selectedLayerId, frame: this.currentFrame });
+		} catch (e) {
+			alert(e.message);
+			return;
+		}
+		this.snapshot();
+		ProjectVars = project;
+		if (layerId) this.selectedLayerId = layerId;
+		this.changed('structure');
+	}
+
 	/** Change the tween settings of the keyframe span the playhead is in. */
 	setTween({ tween, ease }) {
 		const layer = this.getLayer();
@@ -441,7 +580,7 @@ export class Model {
 	}
 
 	/**
-	 * Set x/y/sx/sy/rot/alpha of a layer at the current frame.
+	 * Set animatable properties (see DEFAULT_STATE) of a layer at the current frame.
 	 * Without a keyframe here one is created and the span before it becomes a motion tween.
 	 */
 	setLayerProps(id, props) {
@@ -508,13 +647,29 @@ export class Model {
 		document.getElementById('importFile3').click();
 	}
 
-	saveFile() {
+	/** Save to the opened file or project folder; otherwise download a .json file. */
+	async saveFile() {
+		this.stashDocument();
+		const doc = this.activeDocument();
+		try {
+			if (await new Documents().save(doc, JSON.stringify(doc.project, null, 2))) return;
+		} catch (e) {
+			alert(`Could not save the file: ${e.message}`);
+			return;
+		}
 		new Export().file();
+		this.markSaved(doc);
+	}
+
+	openFolder() {
+		new Documents().openFolder();
 	}
 
 	saveAsFile() { }
 
-	closeFile() { }
+	closeFile() {
+		new Documents().close(this.activeDocumentId);
+	}
 
 	exportFile() {
 		new Export().image();

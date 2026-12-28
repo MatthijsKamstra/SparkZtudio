@@ -7,7 +7,12 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink';
 const XML_NS = 'http://www.w3.org/XML/1998/namespace';
 const INKSCAPE_NS = 'http://www.inkscape.org/namespaces/inkscape';
 
-export const DEFAULT_STATE = { x: 0, y: 0, sx: 1, sy: 1, rot: 0, alpha: 1 };
+// blurX/blurY: stage units; contrast: 1 = normal; reveal: 0 = fully masked, 1 = fully visible;
+// revealAngle: direction of the mask wipe in degrees (0 = left to right, 90 = top to bottom).
+export const DEFAULT_STATE = {
+	x: 0, y: 0, sx: 1, sy: 1, rot: 0, alpha: 1,
+	blurX: 0, blurY: 0, contrast: 1, reveal: 1, revealAngle: 0,
+};
 export const STATE_KEYS = Object.keys(DEFAULT_STATE);
 
 let idCounter = 0;
@@ -17,6 +22,13 @@ export function newId(prefix = 'layer') {
 
 const round = (n) => Math.round(n * 1000) / 1000;
 const num = (v, fallback) => (v !== null && v !== '' && Number.isFinite(+v) ? +v : fallback);
+
+/** Deep copy that shares strings, so embedded images are not duplicated (used for undo). */
+export function cloneData(value) {
+	if (Array.isArray(value)) return value.map(cloneData);
+	if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, cloneData(v)]));
+	return value;
+}
 
 export function escapeXml(value) {
 	return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -145,6 +157,45 @@ export function layerTransform(layer, s) {
 	return `translate(${round(s.x + cx)} ${round(s.y + cy)}) rotate(${round(s.rot)}) scale(${round(s.sx)} ${round(s.sy)}) translate(${round(-cx)} ${round(-cy)})`;
 }
 
+/**
+ * Filter and mask markup for a layer state, shared by the stage and the exporter.
+ * The filter belongs on a wrapper outside the layer transform (blur follows the stage direction),
+ * the clip on the transformed layer itself (the mask follows the object).
+ */
+export function layerEffects(project, s, id) {
+	const blurX = Math.max(0, round(s.blurX));
+	const blurY = Math.max(0, round(s.blurY));
+	const contrast = Math.max(0, round(s.contrast));
+	let defs = '';
+	let filter = '';
+	let clip = '';
+	if (blurX || blurY || contrast !== 1) {
+		const [vx, vy, vw, vh] = project.viewBox;
+		const mx = blurX * 3 + 1;
+		const my = blurY * 3 + 1;
+		filter = `url(#${id}-filter)`;
+		defs += `<filter id="${id}-filter" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="${round(vx - mx)}" y="${round(vy - my)}" width="${round(vw + mx * 2)}" height="${round(vh + my * 2)}">`;
+		if (blurX || blurY) defs += `<feGaussianBlur stdDeviation="${blurX} ${blurY}"/>`;
+		if (contrast !== 1) {
+			const fn = (c) => `<feFunc${c} type="linear" slope="${contrast}" intercept="${round(0.5 - contrast / 2)}"/>`;
+			defs += `<feComponentTransfer>${fn('R')}${fn('G')}${fn('B')}</feComponentTransfer>`;
+		}
+		defs += '</filter>';
+	}
+	if (s.reveal < 1) {
+		// Half-plane in bounding-box units; the margin keeps strokes outside the box from popping.
+		const a = (s.revealAngle * Math.PI) / 180;
+		const dx = Math.cos(a);
+		const dy = Math.sin(a);
+		const half = (Math.abs(dx) + Math.abs(dy)) / 2 + 0.05;
+		const edge = -half + Math.max(0, s.reveal) * half * 2;
+		const point = (along, across) => `${round(0.5 + dx * along - dy * across)},${round(0.5 + dy * along + dx * across)}`;
+		clip = `url(#${id}-clip)`;
+		defs += `<clipPath id="${id}-clip" clipPathUnits="objectBoundingBox"><polygon points="${point(-3, -3)} ${point(edge, -3)} ${point(edge, 3)} ${point(-3, 3)}"/></clipPath>`;
+	}
+	return { defs, filter, clip };
+}
+
 export function lastFrameWithKeyframe(project) {
 	return project.layers.reduce((max, l) => Math.max(max, ...l.keyframes.map((k) => k.frame)), 1);
 }
@@ -158,7 +209,9 @@ export function renderFrameSvg(project, frame) {
 		if (!layer.visible) continue;
 		const s = getLayerState(layer, frame);
 		if (!s) continue;
-		body += `<g transform="${layerTransform(layer, s)}" opacity="${round(s.alpha)}">${layer.content}</g>`;
+		const fx = layerEffects(project, s, `spark-fx-${i}`);
+		if (fx.defs) body += `<defs>${fx.defs}</defs>`;
+		body += `<g${fx.filter ? ` filter="${fx.filter}"` : ''}><g transform="${layerTransform(layer, s)}" opacity="${round(s.alpha)}"${fx.clip ? ` clip-path="${fx.clip}"` : ''}>${layer.content}</g></g>`;
 	}
 	const bg = `<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="${escapeXml(project.background)}"/>`;
 	const fontCss = normalizeProjectFonts(project.fonts).map((font) => font.css).join('\n').replace(/&/g, '&amp;');

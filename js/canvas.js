@@ -1,7 +1,7 @@
 import { CanvasMenu } from './canvas-menu.js';
 import { Globals } from './globals.js';
 import { Model, ProjectVars } from './model/model.js';
-import { escapeXml, getLayerState, layerTransform, readLayerStyle, SVG_NS } from './model/project.js';
+import { escapeXml, getLayerState, layerEffects, layerTransform, readLayerStyle, SVG_NS } from './model/project.js';
 import { Tools } from './tools.js';
 
 /** Scale handles: fx/fy are the position on the bounding box, the anchor is the opposite corner. */
@@ -51,7 +51,7 @@ export class Canvas {
 		const p = ProjectVars;
 		const [vx, vy, vw, vh] = p.viewBox;
 		const layers = [...p.layers].reverse()
-			.map((l) => `<g class="spark-layer" data-layer-id="${escapeXml(l.id)}">${l.content}</g>`)
+			.map((l) => `<g class="spark-fx"><defs></defs><g class="spark-layer" data-layer-id="${escapeXml(l.id)}">${l.content}</g></g>`)
 			.join('');
 		this.container.innerHTML =
 			`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${p.width}" height="${p.height}" viewBox="${vx} ${vy} ${vw} ${vh}" style="display:block">` +
@@ -79,7 +79,7 @@ export class Canvas {
 	render() {
 		if (!this.stage) return;
 		const frame = new Model().currentFrame;
-		for (const layer of ProjectVars.layers) {
+		for (const [index, layer] of ProjectVars.layers.entries()) {
 			const g = this.layerGroups.get(layer.id);
 			if (!g) continue;
 			const s = layer.visible ? getLayerState(layer, frame) : null;
@@ -90,9 +90,24 @@ export class Canvas {
 			g.removeAttribute('display');
 			g.setAttribute('transform', layerTransform(layer, s));
 			g.setAttribute('opacity', Math.round(s.alpha * 1000) / 1000);
+			this.applyEffects(g, layerEffects(ProjectVars, s, `spark-stage-fx-${index}`));
 			g.classList.toggle('spark-layer--locked', layer.locked);
 		}
 		this.updateSelection();
+	}
+
+	/** Same blur, contrast and mask markup as the exporter, see layerEffects(). */
+	applyEffects(g, fx) {
+		const wrapper = g.parentNode;
+		const defs = wrapper.firstElementChild;
+		if (defs.sparkMarkup !== fx.defs) {
+			defs.innerHTML = fx.defs;
+			defs.sparkMarkup = fx.defs;
+		}
+		if (fx.filter) wrapper.setAttribute('filter', fx.filter);
+		else wrapper.removeAttribute('filter');
+		if (fx.clip) g.setAttribute('clip-path', fx.clip);
+		else g.removeAttribute('clip-path');
 	}
 
 	updateSelection() {

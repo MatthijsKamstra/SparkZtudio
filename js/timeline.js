@@ -12,6 +12,7 @@ export class Timeline {
 	IS_DEBUG = false;
 
 	scrubbing = false;
+	keyframeDrag = null; // { layerId, from, to }
 	contextMenu = null;
 
 	constructor() {
@@ -42,7 +43,7 @@ export class Timeline {
 		this.table.addEventListener('pointerdown', (e) => this.onPointerDown(e));
 		this.table.addEventListener('contextmenu', (e) => this.onContextMenu(e));
 		window.addEventListener('pointermove', (e) => this.onPointerMove(e));
-		window.addEventListener('pointerup', () => { this.scrubbing = false; });
+		window.addEventListener('pointerup', () => this.onPointerUp());
 		this.tbody.addEventListener('dblclick', (e) => {
 			const cell = e.target.closest('.tl-label');
 			if (cell) this.startRename(cell);
@@ -133,14 +134,40 @@ export class Timeline {
 			e.preventDefault();
 			model.stop();
 			model.setFrame(Number(frameEl.dataset.frame));
-			this.scrubbing = true;
+			const from = Number(frameEl.dataset.frame);
+			if (row && frameEl.classList.contains('kf-cell--key')) this.keyframeDrag = { layerId: row.dataset.layerId, from, to: from };
+			else this.scrubbing = true;
 		}
 	}
 
 	onPointerMove(e) {
-		if (!this.scrubbing) return;
+		if (!this.scrubbing && !this.keyframeDrag) return;
 		const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('#timelineWrapper [data-frame]');
-		if (el) new Model().setFrame(Number(el.dataset.frame));
+		if (!el) return;
+		const frame = Number(el.dataset.frame);
+		if (this.scrubbing) {
+			new Model().setFrame(frame);
+			return;
+		}
+		this.keyframeDrag.to = frame;
+		this.markDropTarget(frame);
+	}
+
+	markDropTarget(frame) {
+		this.tbody.querySelector('.kf-cell--drop')?.classList.remove('kf-cell--drop');
+		const { layerId, from } = this.keyframeDrag;
+		if (frame === from) return;
+		const row = [...this.tbody.rows].find((tr) => tr.dataset.layerId === layerId);
+		row?.querySelector(`[data-frame="${frame}"]`)?.classList.add('kf-cell--drop');
+	}
+
+	onPointerUp() {
+		this.scrubbing = false;
+		const drag = this.keyframeDrag;
+		this.keyframeDrag = null;
+		if (!drag) return;
+		this.tbody.querySelector('.kf-cell--drop')?.classList.remove('kf-cell--drop');
+		if (drag.to !== drag.from) new Model().moveKeyframe(drag.layerId, drag.from, drag.to);
 	}
 
 	// ____________________________________ context menu ____________________________________

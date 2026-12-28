@@ -1,0 +1,157 @@
+{
+  "format": 2,
+  "exportName": "05-focus",
+  "projectName": "05-focus",
+  "description": "",
+  "creationDate": "2026-12-28T00:00:00.000Z",
+  "width": 960,
+  "height": 540,
+  "viewBox": [
+    0,
+    0,
+    960,
+    540
+  ],
+  "background": "#f6b13d",
+  "frameRate": 24,
+  "frameLength": 60,
+  "defs": "",
+  "fonts": [],
+  "layers": [
+    {
+      "id": "layer-1",
+      "name": "Book",
+      "visible": true,
+      "locked": false,
+      "content": "<g><path d=\"M340 130l-26 14v262l26 14z\" fill=\"#8f2f16\"/><rect x=\"340\" y=\"130\" width=\"236\" height=\"290\" rx=\"4\" fill=\"#e2552b\"/><rect x=\"362\" y=\"156\" width=\"192\" height=\"8\" fill=\"#ffd9a0\"/><text x=\"458\" y=\"250\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-weight=\"bold\" font-size=\"44\" fill=\"#fff3dc\">SPARK</text><circle cx=\"458\" cy=\"325\" r=\"34\" fill=\"none\" stroke=\"#ffd9a0\" stroke-width=\"8\"/></g>",
+      "cx": 445,
+      "cy": 270,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 19.2,
+          "blurY": 19.2,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 8,
+          "x": 0,
+          "y": 0,
+          "sx": 1.004,
+          "sy": 1.004,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 19.2,
+          "blurY": 19.2,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 50,
+          "blank": false
+        },
+        {
+          "frame": 32,
+          "x": 0,
+          "y": 0,
+          "sx": 1.016,
+          "sy": 1.016,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 60,
+          "x": 0,
+          "y": 0,
+          "sx": 1.03,
+          "sy": 1.03,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    },
+    {
+      "id": "layer-2",
+      "name": "Desk",
+      "visible": true,
+      "locked": false,
+      "content": "<g><rect x=\"-60\" y=\"390\" width=\"1080\" height=\"210\" fill=\"#7a4526\"/><rect x=\"-60\" y=\"390\" width=\"1080\" height=\"14\" fill=\"#a5643a\"/><path d=\"M0 440h420M520 470h440M120 510h500\" stroke=\"#653719\" stroke-width=\"4\"/></g>",
+      "cx": 480,
+      "cy": 470,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    },
+    {
+      "id": "layer-3",
+      "name": "Wall",
+      "visible": true,
+      "locked": false,
+      "content": "<g><rect x=\"-60\" y=\"-60\" width=\"1080\" height=\"660\" fill=\"#f6b13d\"/><rect x=\"600\" y=\"50\" width=\"250\" height=\"220\" rx=\"6\" fill=\"#ffe3a3\"/><path d=\"M725 50v220M600 160h250\" stroke=\"#d98a1f\" stroke-width=\"10\"/><circle cx=\"670\" cy=\"110\" r=\"26\" fill=\"#ff7a3c\"/></g>",
+      "cx": 480,
+      "cy": 270,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    }
+  ]
+}
