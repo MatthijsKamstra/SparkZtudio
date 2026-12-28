@@ -19,8 +19,6 @@ const FORMATS = [
  */
 export class ExportVideo {
 
-	IS_DEBUG = false;
-
 	rendering = false;
 	cancelled = false;
 	lastBlobUrl = null;

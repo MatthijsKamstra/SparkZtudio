@@ -6,8 +6,6 @@ import { ProjectStore } from './project-store.js';
 /** Navbar menus (File, Edit, View, Layer) and the New Document dialog. */
 export class Menu {
 
-	IS_DEBUG = false;
-
 	constructor() {
 		if (Menu.instance) return Menu.instance;
 		Menu.instance = this;
@@ -25,6 +23,7 @@ export class Menu {
 		wire('openFolder', () => model.openFolder());
 		wire('closeFile', () => model.closeFile());
 		wire('saveFile', () => model.saveFile());
+		wire('saveAsFile', () => model.saveAsFile());
 		wire('exportFile', () => model.exportFile());
 		wire('exportMovie', () => model.exportMovie());
 		wire('labelOpenFile', () => model.openFile());
@@ -46,14 +45,15 @@ export class Menu {
 		document.getElementById('importFile3').addEventListener('change', (e) => {
 			this.readFile(e.target, (text, file) => model.importSvgText(text, file.name));
 		});
-		document.getElementById('placeImageInput').addEventListener('change', async (e) => {
+		document.getElementById('importToStageInput').addEventListener('change', async (e) => {
 			const input = e.target;
 			const file = input.files[0];
 			if (!file) return;
 			try {
-				model.placeImage(await readImageFile(file));
+				if (/\.svg$/i.test(file.name)) model.importSvgToStage(await file.text(), file.name);
+				else model.placeImage(await readImageFile(file));
 			} catch (error) {
-				alert(`Could not place image: ${error.message}`);
+				alert(`Could not import: ${error.message}`);
 			} finally {
 				input.value = '';
 			}

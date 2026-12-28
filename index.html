@@ -23,51 +23,14 @@
 	<link href="https://fonts.googleapis.com/css2?family=Kenia&display=swap" rel="stylesheet">
 
 	<!-- custom styling -->
-	<link rel="stylesheet" href="css/nested.css">
 	<link rel="stylesheet" href="css/resize-layout.css">
 	<link rel="stylesheet" href="css/canvas.css">
 	<link rel="stylesheet" href="css/style.css">
+	<!-- App look; remove this line to get plain Bootstrap back -->
+	<link rel="stylesheet" href="css/app-theme.css" id="appTheme">
 </head>
 
 <body>
-
-	<!--
-	<nav class="navbar navbar-expand-md navbar-light bg-light">
-		<div class="container-fluid">
-			<a class="navbar-brand" href="#">Multi-Level Navbar</a>
-			<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-				aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-				<span class="navbar-toggler-icon"></span>
-			</button>
-			<div class="collapse navbar-collapse" id="navbarNav">
-				<ul class="navbar-nav">
-					<li class="nav-item dropdown">
-						<a class="nav-link dropdown-toggle" href="#" id="level1Dropdown" role="button"
-							data-bs-toggle="dropdown" aria-expanded="false">
-							Level 1
-						</a>
-						<ul class="dropdown-menu" aria-labelledby="level1Dropdown">
-							<li class="nav-item dropend">
-								<a class="dropdown-item dropdown-toggle" href="#" id="level2Dropdown" role="button"
-									data-bs-toggle="dropdown" aria-expanded="false">
-									Level 2
-								</a>
-								<ul class="dropdown-menu" aria-labelledby="level2Dropdown">
-									<li><a class="dropdown-item" href="#">Undo</a></li>
-									<li><a class="dropdown-item" href="#">Redo</a></li>
-									<li><a class="dropdown-item" href="#">Cut</a></li>
-									<li><a class="dropdown-item" href="#">Copy</a></li>
-									<li><a class="dropdown-item" href="#">Paste</a></li>
-								</ul>
-							</li>
-						</ul>
-					</li>
-				</ul>
-			</div>
-		</div>
-	</nav>
-	-->
-
 
 	<nav class="navbar navbar-expand-md" id="menuWrapper">
 		<div class="container-fluid">
@@ -102,21 +65,21 @@
 							</li>
 							<li><a class="dropdown-item" href="#" id="saveFile">Save <span
 										class="opacity-25 float-end">⌘S</span></a></li>
-							<li><a class="dropdown-item disabled" href="#" id="saveAsFile">Save As... <span
+							<li><a class="dropdown-item" href="#" id="saveAsFile">Save As... <span
 										class="opacity-25 float-end">⇧⌘S</span></a></li>
 							<li>
 								<hr class="dropdown-divider">
 							</li>
 							<li>
-								<label for="importFile3" class="dropdown-item" id="importFileLabel">Import... <span
+								<label for="importFile3" class="dropdown-item" id="importFileLabel">Import SVG... <span
 										class="opacity-25 float-end">⌘I</span></label>
 								<input type="file" id="importFile3" accept=".svg"
 									style="opacity: 0; position: absolute;">
 							</li>
 							<li>
-								<label for="placeImageInput" class="dropdown-item">Place Image...</label>
-								<input type="file" id="placeImageInput"
-									accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+								<label for="importToStageInput" class="dropdown-item">Import to Stage...</label>
+								<input type="file" id="importToStageInput"
+									accept=".svg,image/png,image/jpeg,image/webp,image/gif,image/avif"
 									style="opacity: 0; position: absolute;">
 							</li>
 							<li><a class="dropdown-item" href="#" id="addGoogleFont">Add Google Font...</a></li>
@@ -156,6 +119,10 @@
 							<li><a class="dropdown-item" href="#" id="zoomIn">Zoom In</a></li>
 							<li><a class="dropdown-item" href="#" id="zoomOut">Zoom Out</a></li>
 							<li><a class="dropdown-item" href="#" id="fitToScreen">Fit to Screen</a></li>
+							<li>
+								<hr class="dropdown-divider">
+							</li>
+							<li><a class="dropdown-item" href="#" id="toggleAppTheme">App Look On/Off</a></li>
 						</ul>
 					</li>
 					<li class="nav-item dropdown">
@@ -192,14 +159,6 @@
 							<li><a class="dropdown-item" href="#" data-effect="speedLines">Speed Lines</a></li>
 							<li><a class="dropdown-item" href="#" data-effect="contrastPulse">Contrast Pulse</a></li>
 							<li><a class="dropdown-item" href="#" data-effect="focusShift">Focus Shift</a></li>
-						</ul>
-					</li>
-					<li class="nav-item dropdown">
-						<a class="nav-link dropdown-toggle disabled" href="#" id="helpDropdown" role="button"
-							data-bs-toggle="dropdown" aria-expanded="false">Help</a>
-						<ul class="dropdown-menu" aria-labelledby="helpDropdown">
-							<li><a class="dropdown-item" href="#" id="helpTopics">Help Topics</a></li>
-							<li><a class="dropdown-item" href="#" id="about">About</a></li>
 						</ul>
 					</li>
 				</ul>
@@ -479,6 +438,15 @@
 			document.documentElement.setAttribute('data-bs-theme', next);
 			localStorage.setItem('sparkTheme', next);
 			icon.className = next === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-fill';
+		});
+
+		// App look on or off (css/app-theme.css)
+		const appTheme = document.getElementById('appTheme');
+		appTheme.disabled = localStorage.getItem('sparkAppTheme') === 'off';
+		document.getElementById('toggleAppTheme').addEventListener('click', (e) => {
+			e.preventDefault();
+			appTheme.disabled = !appTheme.disabled;
+			localStorage.setItem('sparkAppTheme', appTheme.disabled ? 'off' : 'on');
 		});
 
 		// Restore last opened file name

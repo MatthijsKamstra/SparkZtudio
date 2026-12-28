@@ -16,8 +16,8 @@ import { Tools } from '../tools.js';
 import { applyEffect, splitKeyframe } from './effects.js';
 import {
 	applyLayerStyle, cloneData, createDemoProject, createKeyframe, createLayer, createProject, DEFAULT_STATE, escapeXml, getLayerState,
-	governingKeyframe, importSvgProject, keyframeAt, normalizeProject, pickState, setLayerTextContent,
-	newId, sortKeyframes, splitLayerContent,
+	governingKeyframe, importSvgLayers, importSvgProject, insertFrame, keyframeAt, normalizeProject, pickState, setLayerTextContent,
+	newId, removeFrame, sortKeyframes, splitLayerContent,
 } from './project.js';
 
 // The open project (format v2, see project.js). Reassigned on load/undo, so always read it fresh.
@@ -399,6 +399,23 @@ export class Model {
 		});
 	}
 
+	/** Add the layers of an SVG on top of the open animation, from the playhead on. */
+	importSvgToStage(text, fileName) {
+		let added;
+		try {
+			added = importSvgLayers(ProjectVars, text, fileName, this.currentFrame);
+			if (added.layers.length === 0) throw new Error('The file has no drawing.');
+		} catch (e) {
+			alert(`Could not import SVG: ${e.message}`);
+			return;
+		}
+		this.snapshot();
+		ProjectVars.defs += added.defs;
+		ProjectVars.layers.unshift(...added.layers);
+		this.selectedLayerId = added.layers[0].id;
+		this.changed('structure');
+	}
+
 	deleteLayer(id = this.selectedLayerId) {
 		const index = ProjectVars.layers.findIndex((l) => l.id === id);
 		if (index < 0 || ProjectVars.layers.length <= 1) return;
@@ -505,6 +522,38 @@ export class Model {
 			layer.keyframes.push(createKeyframe(frame, state, { blank, tween: !blank && !!prev?.tween, ease: prev?.ease || 0 }));
 			sortKeyframes(layer);
 		}
+		this.changed('animation');
+	}
+
+	/** F5 on the selected layer, or on all layers (the whole animation gets longer) without a selection. */
+	insertFrame() {
+		const layer = this.getLayer();
+		if (layer?.locked) return;
+		this.snapshot();
+		for (const l of layer ? [layer] : ProjectVars.layers) insertFrame(l, this.currentFrame);
+		const moved = layer?.keyframes.some((k) => k.frame > this.currentFrame);
+		const last = layer ? layer.keyframes.at(-1).frame : 0;
+		// Without later keyframes to move, an extra frame can only mean a longer animation.
+		if (!moved || last > ProjectVars.frameLength) ProjectVars.frameLength++;
+		this.changed('animation');
+	}
+
+	/** Shift+F5: the reverse of F5. A single layer never shortens the animation. */
+	removeFrame() {
+		const layer = this.getLayer();
+		if (layer?.locked || (!layer && ProjectVars.frameLength <= 1)) return;
+		this.snapshot();
+		const last = ProjectVars.frameLength;
+		for (const l of layer ? [layer] : ProjectVars.layers) {
+			removeFrame(l, this.currentFrame);
+			if (layer) continue;
+			const kf = keyframeAt(l, last);
+			if (!kf) continue;
+			if (l.keyframes.length > 1) l.keyframes.pop();
+			else kf.frame = last - 1;
+		}
+		if (!layer) ProjectVars.frameLength--;
+		this.currentFrame = Math.min(this.currentFrame, ProjectVars.frameLength);
 		this.changed('animation');
 	}
 
@@ -665,7 +714,26 @@ export class Model {
 		new Documents().openFolder();
 	}
 
-	saveAsFile() { }
+	/** Save under a new name; the tab continues with the new file. */
+	async saveAsFile() {
+		this.stashDocument();
+		const doc = this.activeDocument();
+		const suggestedName = this.documentName(doc).replace(/\.[^.]+$/, '.json');
+		if (window.showSaveFilePicker) {
+			try {
+				doc.handle = await window.showSaveFilePicker({ suggestedName, types: [{ accept: { 'application/json': ['.json'] } }] });
+			} catch (e) {
+				if (e.name !== 'AbortError') alert(`Could not save the file: ${e.message}`);
+				return;
+			}
+		} else {
+			const name = prompt('Save as', suggestedName);
+			if (!name) return;
+			ProjectVars.exportName = name.replace(/\.json$/i, '').replace(/[\\/:*?"<>|]/g, '-');
+			this.notify('structure');
+		}
+		await this.saveFile();
+	}
 
 	closeFile() {
 		new Documents().close(this.activeDocumentId);

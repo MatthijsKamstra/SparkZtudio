@@ -9,8 +9,6 @@ const TYPE_ICONS = {
 /** Flash-style timeline: one row per layer (top row = front), one column per frame. */
 export class Timeline {
 
-	IS_DEBUG = false;
-
 	scrubbing = false;
 	keyframeDrag = null; // { layerId, from, to }
 	contextMenu = null;
@@ -199,6 +197,8 @@ export class Timeline {
 			run: () => model.setTween({ ease: value }),
 		});
 		return [
+			{ label: 'Insert Frame', shortcut: 'F5', disabled: !layer, run: () => model.insertFrame() },
+			{ label: 'Remove Frame', shortcut: '⇧F5', disabled: !layer, run: () => model.removeFrame() },
 			{ label: 'Insert Keyframe', shortcut: 'F6', disabled: !layer || (!!kf && !kf.blank), run: () => model.insertKeyframe() },
 			{ label: 'Insert Blank Keyframe', shortcut: 'F7', disabled: !layer || (!!kf && kf.blank), run: () => model.insertKeyframe({ blank: true }) },
 			{ label: 'Clear Keyframe', shortcut: '⇧F6', disabled: !kf || layer.keyframes.length <= 1, run: () => model.clearKeyframe() },

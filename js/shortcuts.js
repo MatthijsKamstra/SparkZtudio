@@ -5,8 +5,6 @@ import { Tools } from './tools.js';
 /** Keyboard shortcuts, Flash key bindings where they exist. */
 export class Shortcuts {
 
-	IS_DEBUG = false;
-
 	constructor() {
 		if (Shortcuts.instance) return Shortcuts.instance;
 		Shortcuts.instance = this;
@@ -32,6 +30,7 @@ export class Shortcuts {
 			if (key === 'y') return run(() => model.redo());
 			if (key === 'n') return run(() => model.newFile());
 			if (key === 'o') return run(() => model.openFile());
+			if (key === 's' && e.shiftKey) return run(() => model.saveAsFile());
 			if (key === 's') return run(() => model.saveFile());
 			if (key === 'i') return run(() => model.importFile());
 			if (key === 'e' && e.shiftKey) return run(() => model.exportFile());
@@ -41,6 +40,7 @@ export class Shortcuts {
 		}
 
 		switch (e.key) {
+			case 'F5': return run(() => (e.shiftKey ? model.removeFrame() : model.insertFrame()));
 			case 'F6': return run(() => (e.shiftKey ? model.clearKeyframe() : model.insertKeyframe()));
 			case 'F7': return run(() => model.insertKeyframe({ blank: true }));
 			case 'Enter': return run(() => model.togglePlay());

@@ -7,8 +7,6 @@ const SVG_FILE = /\.svg$/i;
 /** Open animations as tabs above the stage, and the project folder they are read from and saved to. */
 export class Documents {
 
-	IS_DEBUG = false;
-
 	folder = null; // FileSystemDirectoryHandle, only in browsers that can write files (Chrome, Edge)
 
 	constructor() {

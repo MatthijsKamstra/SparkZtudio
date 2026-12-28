@@ -1,10 +1,9 @@
-// Writes the short example animations in examples/anime. Run: node node/anime-examples.mjs
+// Writes the example animations in this folder. Run: node examples/anime/generate.mjs
 // It uses the same effects as the Effects menu, so it also shows how to script Spark.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { applyEffect } from '../js/model/effects.js';
-import { createKeyframe, createLayer, createProject } from '../js/model/project.js';
+import { writeFileSync } from 'node:fs';
+import { applyEffect } from '../../js/model/effects.js';
+import { createKeyframe, createLayer, createProject } from '../../js/model/project.js';
 
-const OUT = new URL('../examples/anime/', import.meta.url);
 const W = 960;
 const H = 540;
 
@@ -38,10 +37,8 @@ function save(fileName, { layers, frames, background = '#f6b13d', effects }) {
 	for (const [layer, name, frame, options] of effects) applyEffect(project, name, { layerId: layer?.id, frame, ...options });
 	// Stable ids keep the files the same between runs.
 	project.layers.forEach((l, i) => { l.id = `layer-${i + 1}`; });
-	writeFileSync(new URL(`${fileName}.json`, OUT), `${JSON.stringify(project, null, 2)}\n`);
+	writeFileSync(new URL(`${fileName}.json`, import.meta.url), `${JSON.stringify(project, null, 2)}\n`);
 }
-
-mkdirSync(OUT, { recursive: true });
 
 {
 	const layers = [cup(), book(), desk(), wall()];

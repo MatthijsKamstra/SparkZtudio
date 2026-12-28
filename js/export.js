@@ -4,8 +4,6 @@ import { renderFrameSvg } from './model/project.js';
 /** File > Save (project JSON) and File > Export (PNG of the current frame). */
 export class Export {
 
-	IS_DEBUG = false;
-
 	file() {
 		const blob = new Blob([JSON.stringify(ProjectVars, null, 2)], { type: 'application/json' });
 		this.download(blob, `${ProjectVars.exportName || 'spark-project'}.json`);
