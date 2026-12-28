@@ -46,7 +46,7 @@ No build step. Bootstrap and the video encoder library ([Mediabunny](https://med
 3. Click a frame in the timeline (e.g. frame 24) and drag the object on the stage. A keyframe is created and the span before it becomes a motion tween.
 4. Fine-tune X/Y/scale/rotation/alpha and easing in the **Properties** panel.
 5. **Enter** plays, **,** and **.** step frames.
-6. **File > Save** writes a `.json` project; **File > Export Movie** renders MP4 or WebM.
+6. **File > Save** writes a `.json` project; **File > Export Movie** renders MP4, WebM or an animated GIF (looping, at most 800 px wide).
 
 The app starts with a demo project (a box tweening from x=0 to x=400). Old v1 project files (`frames[]` with SVG snapshots) are converted on open.
 

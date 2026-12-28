@@ -38,6 +38,14 @@
 - Afspelen van de export in VLC
 - Het mapvenster van het besturingssysteem zelf; het lezen en schrijven is getest met een testmap in de browser
 
+## Sprint 3: GIF-export ✅ afgerond (28 december 2026)
+
+Export Movie heeft ook **Animated GIF**: eindeloze lus, maximaal 800 px breed, en stilstaande stukken kosten geen extra frames.
+
+- Tests voor timing en afmeting in `test/gif-frames.test.mjs`
+- In de browser gemaakt en gedecodeerd: `02-impact` 2,5 s en 0,42 MB, `04-title` 3 s en 0,17 MB
+- Niet getest met foto's; die geven grotere bestanden en zichtbaar minder kleuren (256 per frame)
+
 ## Volgende sprint
 
 Kies uit "Eerst" in [TODO.md](TODO.md).

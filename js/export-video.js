@@ -1,18 +1,21 @@
+import { gifFrames, gifSize } from './model/gif-frames.js';
 import { Model, ProjectVars } from './model/model.js';
 import { renderFrameSvg } from './model/project.js';
 
 // Loaded on demand; vendor this file when packaging the desktop app for offline use.
 const MEDIABUNNY_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.60.0/+esm';
+const GIFENC_URL = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm';
 
 const FORMATS = [
 	{ id: 'mp4', label: 'MP4 (H.264)', codec: 'avc', ext: 'mp4', mime: 'video/mp4' },
 	{ id: 'webm-vp9', label: 'WebM (VP9)', codec: 'vp9', ext: 'webm', mime: 'video/webm' },
 	{ id: 'webm-vp8', label: 'WebM (VP8)', codec: 'vp8', ext: 'webm', mime: 'video/webm' },
+	{ id: 'gif', label: 'Animated GIF', ext: 'gif', mime: 'image/gif' },
 ];
 
 /**
  * Frame-exact video export: every frame is rendered to a canvas and encoded with WebCodecs,
- * so the result does not depend on playback speed (unlike MediaRecorder).
+ * so the result does not depend on playback speed (unlike MediaRecorder). GIF uses the same frames.
  */
 export class ExportVideo {
 
@@ -40,6 +43,7 @@ export class ExportVideo {
 
 		this.renderBtn.addEventListener('click', () => this.render());
 		this.cancelBtn.addEventListener('click', () => { this.cancelled = true; });
+		this.formatSelect.addEventListener('change', () => this.updateInfo());
 		this.saveBtn.addEventListener('click', () => this.download());
 		this.modalEl.addEventListener('hide.bs.modal', () => { this.cancelled = true; });
 	}
@@ -48,41 +52,56 @@ export class ExportVideo {
 		bootstrap.Modal.getOrCreateInstance(this.modalEl).show();
 		this.setProgress(0);
 		this.saveBtn.disabled = !this.lastBlobUrl;
-		const p = ProjectVars;
-		document.getElementById('exportInfo').textContent =
-			`${even(p.width)}×${even(p.height)} px, ${p.frameRate} fps, ${p.frameLength} frames (${(p.frameLength / p.frameRate).toFixed(2)} s)`;
-		this.canvas.width = even(p.width);
-		this.canvas.height = even(p.height);
+		this.resizeCanvas();
 		await this.drawFrame(new Model().currentFrame);
 		await this.populateFormats();
+		this.updateInfo();
+	}
+
+	selectedFormat() {
+		return FORMATS.find((f) => f.id === this.formatSelect.value);
+	}
+
+	exportSize(format) {
+		return format?.id === 'gif' ? gifSize(ProjectVars) : { width: even(ProjectVars.width), height: even(ProjectVars.height) };
+	}
+
+	resizeCanvas(format) {
+		Object.assign(this.canvas, this.exportSize(format));
+	}
+
+	updateInfo() {
+		const p = ProjectVars;
+		const { width, height } = this.exportSize(this.selectedFormat());
+		document.getElementById('exportInfo').textContent =
+			`${width}×${height} px, ${p.frameRate} fps, ${p.frameLength} frames (${(p.frameLength / p.frameRate).toFixed(2)} s)`;
 	}
 
 	async populateFormats() {
 		this.formatSelect.innerHTML = '';
-		if (!('VideoEncoder' in window)) {
-			this.setStatus('This browser cannot encode video (WebCodecs missing). Use a recent Chrome, Edge, Firefox or Safari.', 'danger');
-			this.renderBtn.disabled = true;
-			return;
-		}
+		this.renderBtn.disabled = true;
 		this.setStatus('Checking available codecs…');
-		let mediabunny;
-		try {
-			mediabunny = await import(MEDIABUNNY_URL);
-		} catch (e) {
-			this.setStatus('Could not load the video encoder library (offline?).', 'danger');
-			this.renderBtn.disabled = true;
-			return;
-		}
-		const size = { width: even(ProjectVars.width), height: even(ProjectVars.height) };
-		for (const format of FORMATS) {
-			if (await mediabunny.canEncodeVideo(format.codec, size).catch(() => false)) {
-				this.formatSelect.add(new Option(format.label, format.id));
+		let warning = '';
+		if (!('VideoEncoder' in window)) {
+			warning = 'This browser cannot encode video (WebCodecs missing); only GIF is available.';
+		} else {
+			try {
+				const { canEncodeVideo } = await import(MEDIABUNNY_URL);
+				const size = this.exportSize();
+				for (const format of FORMATS.filter((f) => f.codec)) {
+					if (await canEncodeVideo(format.codec, size).catch(() => false)) this.formatSelect.add(new Option(format.label, format.id));
+				}
+				if (this.formatSelect.options.length === 0) warning = 'No supported video codec found; only GIF is available.';
+			} catch (e) {
+				warning = 'Could not load the video encoder library (offline?).';
 			}
 		}
+		const gif = FORMATS.find((f) => f.id === 'gif');
+		this.formatSelect.add(new Option(gif.label, gif.id));
 		const saved = localStorage.getItem('sparkExportFormat');
 		if (saved && [...this.formatSelect.options].some((o) => o.value === saved)) this.formatSelect.value = saved;
-		this.renderBtn.disabled = this.formatSelect.options.length === 0;
-		this.setStatus(this.renderBtn.disabled ? 'No supported video codec found.' : 'Ready.', this.renderBtn.disabled ? 'danger' : 'muted');
+		this.renderBtn.disabled = false;
+		this.setStatus(warning || 'Ready.', warning ? 'warning' : 'muted');
 	}
 
 	async drawFrame(frame) {
@@ -101,7 +120,7 @@ export class ExportVideo {
 
 	async render() {
 		if (this.rendering) return;
-		const format = FORMATS.find((f) => f.id === this.formatSelect.value);
+		const format = this.selectedFormat();
 		if (!format) return;
 		localStorage.setItem('sparkExportFormat', format.id);
 
@@ -111,41 +130,20 @@ export class ExportVideo {
 		this.cancelBtn.disabled = false;
 
 		const p = ProjectVars;
-		const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, CanvasSource, Quality } = await import(MEDIABUNNY_URL);
-		this.canvas.width = even(p.width);
-		this.canvas.height = even(p.height);
-
-		const output = new Output({
-			format: format.ext === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
-			target: new BufferTarget(),
-		});
-		const source = new CanvasSource(this.canvas, { codec: format.codec, quality: new Quality('high') });
-		output.addVideoTrack(source, { frameRate: p.frameRate });
+		this.resizeCanvas(format);
 
 		try {
-			await output.start();
-			const duration = 1 / p.frameRate;
-			for (let frame = 1; frame <= p.frameLength; frame++) {
-				if (this.cancelled) throw new Error('cancelled');
-				await this.drawFrame(frame);
-				await source.add((frame - 1) * duration, duration);
-				this.setProgress(frame / p.frameLength);
-				this.setStatus(`Rendering frame ${frame} of ${p.frameLength}…`);
-			}
-			source.close();
-			await output.finalize();
-
-			const blob = new Blob([output.target.buffer], { type: format.mime });
+			const data = format.id === 'gif' ? await this.encodeGif(p) : await this.encodeVideo(p, format);
+			const blob = new Blob([data], { type: format.mime });
 			if (this.lastBlobUrl) URL.revokeObjectURL(this.lastBlobUrl);
 			this.lastBlobUrl = URL.createObjectURL(blob);
 			this.lastFileName = `${p.exportName || 'spark-export'}.${format.ext}`;
 			this.setStatus(`Done: ${this.lastFileName}, ${(blob.size / 1024 / 1024).toFixed(2)} MB.`, 'success');
 			this.download();
 		} catch (e) {
-			if (output.state !== 'finalized' && output.state !== 'canceled') await output.cancel().catch(() => { });
 			if (this.cancelled) this.setStatus('Export cancelled.', 'warning');
 			else {
-				console.error('Video export failed', e);
+				console.error('Export failed', e);
 				this.setStatus(`Export failed: ${e.message}`, 'danger');
 			}
 		} finally {
@@ -154,6 +152,54 @@ export class ExportVideo {
 			this.cancelBtn.disabled = true;
 			this.saveBtn.disabled = !this.lastBlobUrl;
 		}
+	}
+
+	/** Draw one frame and report progress; throws when the user cancelled. */
+	async nextFrame(frame, p) {
+		if (this.cancelled) throw new Error('cancelled');
+		await this.drawFrame(frame);
+		this.setProgress(frame / p.frameLength);
+		this.setStatus(`Rendering frame ${frame} of ${p.frameLength}…`);
+	}
+
+	async encodeVideo(p, format) {
+		const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, CanvasSource, Quality } = await import(MEDIABUNNY_URL);
+		const output = new Output({
+			format: format.ext === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
+			target: new BufferTarget(),
+		});
+		const source = new CanvasSource(this.canvas, { codec: format.codec, quality: new Quality('high') });
+		output.addVideoTrack(source, { frameRate: p.frameRate });
+		try {
+			await output.start();
+			const duration = 1 / p.frameRate;
+			for (let frame = 1; frame <= p.frameLength; frame++) {
+				await this.nextFrame(frame, p);
+				await source.add((frame - 1) * duration, duration);
+			}
+			source.close();
+			await output.finalize();
+			return output.target.buffer;
+		} catch (e) {
+			if (output.state !== 'finalized' && output.state !== 'canceled') await output.cancel().catch(() => { });
+			throw e;
+		}
+	}
+
+	/** Endlessly looping GIF, with the best 256 colours per frame. */
+	async encodeGif(p) {
+		const { GIFEncoder, quantize, applyPalette } = await import(GIFENC_URL);
+		const { width, height } = this.canvas;
+		const gif = GIFEncoder();
+		for (const { frame, delay } of gifFrames(p)) {
+			await this.nextFrame(frame, p);
+			const { data } = this.ctx.getImageData(0, 0, width, height);
+			const palette = quantize(data, 256);
+			gif.writeFrame(applyPalette(data, palette), width, height, { palette, delay, repeat: 0 });
+		}
+		gif.finish();
+		this.setProgress(1);
+		return gif.bytes();
 	}
 
 	download() {

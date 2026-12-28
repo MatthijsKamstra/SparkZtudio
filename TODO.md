@@ -4,7 +4,7 @@ De enige lijst met open werk. Afgeronde punten uit de oude TODO, FINDINGS en SPR
 
 ## Eerst
 
-- [ ] Animated GIF of APNG exporteren, voor plekken waar video niet kan
+- [x] Animated GIF exporteren, voor plekken waar video niet kan
 - [ ] Geluid: audiobestand op de tijdlijn en in de video-export
 - [ ] MCP-server die dezelfde effecten aanroept (`applyEffect` in `js/model/effects.js` is daarvoor klaar)
 
