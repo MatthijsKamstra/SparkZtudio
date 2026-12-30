@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Spark Studio** is een lichte Flash-variant in de browser: SVG-lagen op een stage, keyframes met motion tweens, opslaan als JSON, export naar MP4/WebM. Doel: korte, simpele animaties voor het web, zo dicht mogelijk bij Flash en zo makkelijk mogelijk, met anime-trucs die met stilstaande beelden beweging suggereren. Persoonlijk leerproject: single-user, geen cloud, Chrome-first, later een desktop-wrapper (Electron of Tauri).
 
-Vanilla JS met ES modules, geen framework en geen buildstap. Bootstrap 5, Bootstrap Icons, Mediabunny (video-encoder) en gifenc (GIF) komen van een CDN; `bootstrap` is een global.
+Vanilla JS met ES modules, geen framework en geen buildstap. Bootstrap 5, Bootstrap Icons, Mediabunny (video-encoder) en gifenc (GIF) staan in `vendor/`; `bootstrap` is een global.
 
 ## Commando's
 
@@ -34,17 +34,18 @@ Import, sanitizing en `normalizeProject` gebruiken `DOMParser` en werken alleen 
 
 ## Architectuur
 
-`index.html` bevat alle UI-markup en roept `new Model().init()` aan, dat de UI-classes initialiseert en het autosaved project (of de demo) laadt.
+`index.html` bevat alle UI-markup en laadt `js/main.js`: `new Model().init()`, dat de UI-classes initialiseert en het autosaved project (of de demo) laadt.
 
 - `js/model/project.js`: pure functies zonder app-state. Projectformaat v2, tweening (`getLayerState`), `renderFrameSvg`, SVG-import, v1-conversie, sanitizing.
 - `js/model/effects.js`: het Effects-menu als pure functies (`applyEffect(project, name, options)`). Effecten schrijven alleen gewone keyframes; `modulate` legt ze over bestaande animatie zonder cuts of holds te breken. Ook bedoeld als ingang voor scripts en een latere MCP.
-- `js/model/model.js`: alle state (`ProjectVars`, `currentFrame`, `selectedLayerId`), undo/redo, playback en alle mutaties.
+- `js/model/model.js`: state van de actieve animatie (`ProjectVars`, `currentFrame`, `selectedLayerId`), undo/redo, playback en alle mutaties.
 - `js/canvas.js`, `js/timeline.js`, `js/properties.js`: de drie views die `Model.notify` bijwerkt.
-- `js/export-video.js`: rendert elk frame via `renderFrameSvg` naar een canvas en encodeert met WebCodecs, dus onafhankelijk van afspeelsnelheid. GIF gaat via gifenc (CDN); `js/model/gif-frames.js` bepaalt timing en afmeting.
-- `js/documents.js`: tabs en projectmap (File System Access API, met download als terugval).
+- `js/export-video.js`: rendert elk frame via `renderFrameSvg` naar een canvas en encodeert met WebCodecs, dus onafhankelijk van afspeelsnelheid. GIF gaat via gifenc; `js/model/gif-frames.js` bepaalt timing en afmeting.
+- `js/documents.js`: open animaties (tabs), autosave, projectmap, openen en opslaan.
+- `js/platform.js`: het enige bestand dat weet hoe bestanden bereikt worden. Online de File System Access API, met upload en download als terugval.
 - `js/assets.js`: Google Fonts en rasterafbeeldingen omzetten naar ingebedde data-URL's.
 
-De views, `Model`, `Menu`, `CanvasMenu`, `Tools`, `Shortcuts`, `Documents`, `ProjectStore` en `ExportVideo` zijn singletons: `new Canvas()` geeft altijd dezelfde instantie. `Export`, `Layout` en `Focus` zijn gewone classes.
+De views, `Model`, `Menu`, `CanvasMenu`, `Tools`, `Shortcuts`, `Documents`, `ProjectStore` en `ExportVideo` zijn singletons: `new Canvas()` geeft altijd dezelfde instantie. `Layout` en `Focus` zijn gewone classes.
 
 ### Datastroom
 
@@ -60,7 +61,7 @@ Muteer `ProjectVars` niet buiten Model. Enige uitzondering: `Canvas.build` vult 
 
 ### Open documenten
 
-`Model.documents` bevat alle open animaties, elk met eigen undo-stack, frame en selectie. De actieve animatie leeft in `ProjectVars` en de velden van Model; `stashDocument` kopieert die terug, `activateDocument` wisselt. Lees `doc.project` van het actieve document dus pas na `stashDocument()`.
+`Documents.list` bevat alle open animaties, elk met eigen undo-stack, frame en selectie. De actieve animatie leeft in `ProjectVars` en de velden van Model; `stash` kopieert die terug, `activate` wisselt (via `Model.getState`/`setState`). Lees `doc.project` van het actieve document dus pas na `stash()`.
 
 Tijdens slepen past Canvas alleen de DOM aan. Pas bij pointer-up volgt een Model-aanroep, zodat een sleepactie één undo-stap is.
 
@@ -108,6 +109,7 @@ De stage (`Canvas.build`/`render`, live DOM) en de export (`renderFrameSvg`, SVG
 - Externe bronnen in SVG (`<image href="https://...">`, externe fonts) renderen niet in de export. Bed ze in via Import to Stage en Add Google Font.
 - `importSvgLayers` hernoemt id's van geïmporteerde SVG's, zodat gradients van verschillende bestanden niet botsen. CSS-classes in `<style>` kunnen nog wel botsen.
 - Mask Reveal gebruikt de bounding box; een exact horizontale of verticale lijn verschijnt daardoor pas aan het eind.
+- De Content-Security-Policy in `index.html` staat alleen eigen scripts toe: geen inline `<script>`, geen CDN. Gebruik `ask()` uit `js/ask.js` in plaats van `prompt()`, dat bestaat niet in Electron.
 - H.264 vereist even afmetingen; de export rondt naar boven af.
 - Autosave en Open Recent staan in IndexedDB (`ProjectStore`), omdat localStorage te klein is voor foto's. `ProjectStore.get` valt terug op oude localStorage-gegevens.
 - Undo deelt strings via `cloneData`. Gebruik geen `JSON.stringify` of `structuredClone` voor snapshots; die kopiëren ingebedde foto's.

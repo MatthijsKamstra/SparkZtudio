@@ -1,10 +1,11 @@
+import { drawFrame } from './export.js';
 import { gifFrames, gifSize } from './model/gif-frames.js';
 import { Model, ProjectVars } from './model/model.js';
-import { renderFrameSvg } from './model/project.js';
+import { download } from './platform.js';
 
-// Loaded on demand; vendor this file when packaging the desktop app for offline use.
-const MEDIABUNNY_URL = 'https://cdn.jsdelivr.net/npm/mediabunny@1.60.0/+esm';
-const GIFENC_URL = 'https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm';
+// Loaded on demand: large, and only needed for export.
+const loadMediabunny = () => import('../vendor/mediabunny/mediabunny.min.js');
+const loadGifenc = () => import('../vendor/gifenc/gifenc.esm.js');
 
 const FORMATS = [
 	{ id: 'mp4', label: 'MP4 (H.264)', codec: 'avc', ext: 'mp4', mime: 'video/mp4' },
@@ -21,7 +22,7 @@ export class ExportVideo {
 
 	rendering = false;
 	cancelled = false;
-	lastBlobUrl = null;
+	result = null; // Blob of the last export
 	lastFileName = null;
 
 	constructor() {
@@ -49,7 +50,7 @@ export class ExportVideo {
 	async open() {
 		bootstrap.Modal.getOrCreateInstance(this.modalEl).show();
 		this.setProgress(0);
-		this.saveBtn.disabled = !this.lastBlobUrl;
+		this.saveBtn.disabled = !this.result;
 		this.resizeCanvas();
 		await this.drawFrame(new Model().currentFrame);
 		await this.populateFormats();
@@ -84,14 +85,14 @@ export class ExportVideo {
 			warning = 'This browser cannot encode video (WebCodecs missing); only GIF is available.';
 		} else {
 			try {
-				const { canEncodeVideo } = await import(MEDIABUNNY_URL);
+				const { canEncodeVideo } = await loadMediabunny();
 				const size = this.exportSize();
 				for (const format of FORMATS.filter((f) => f.codec)) {
 					if (await canEncodeVideo(format.codec, size).catch(() => false)) this.formatSelect.add(new Option(format.label, format.id));
 				}
 				if (this.formatSelect.options.length === 0) warning = 'No supported video codec found; only GIF is available.';
 			} catch (e) {
-				warning = 'Could not load the video encoder library (offline?).';
+				warning = 'Could not load the video encoder library.';
 			}
 		}
 		const gif = FORMATS.find((f) => f.id === 'gif');
@@ -102,18 +103,8 @@ export class ExportVideo {
 		this.setStatus(warning || 'Ready.', warning ? 'warning' : 'muted');
 	}
 
-	async drawFrame(frame) {
-		const url = URL.createObjectURL(new Blob([renderFrameSvg(ProjectVars, frame)], { type: 'image/svg+xml' }));
-		try {
-			const img = new Image();
-			img.src = url;
-			await img.decode();
-			this.ctx.fillStyle = ProjectVars.background || '#ffffff';
-			this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-			this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
-		} finally {
-			URL.revokeObjectURL(url);
-		}
+	drawFrame(frame) {
+		return drawFrame(this.canvas, ProjectVars, frame, ProjectVars.background || '#ffffff');
 	}
 
 	async render() {
@@ -133,8 +124,7 @@ export class ExportVideo {
 		try {
 			const data = format.id === 'gif' ? await this.encodeGif(p) : await this.encodeVideo(p, format);
 			const blob = new Blob([data], { type: format.mime });
-			if (this.lastBlobUrl) URL.revokeObjectURL(this.lastBlobUrl);
-			this.lastBlobUrl = URL.createObjectURL(blob);
+			this.result = blob;
 			this.lastFileName = `${p.exportName || 'spark-export'}.${format.ext}`;
 			this.setStatus(`Done: ${this.lastFileName}, ${(blob.size / 1024 / 1024).toFixed(2)} MB.`, 'success');
 			this.download();
@@ -148,7 +138,7 @@ export class ExportVideo {
 			this.rendering = false;
 			this.renderBtn.disabled = this.formatSelect.disabled = false;
 			this.cancelBtn.disabled = true;
-			this.saveBtn.disabled = !this.lastBlobUrl;
+			this.saveBtn.disabled = !this.result;
 		}
 	}
 
@@ -161,7 +151,7 @@ export class ExportVideo {
 	}
 
 	async encodeVideo(p, format) {
-		const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, CanvasSource, Quality } = await import(MEDIABUNNY_URL);
+		const { Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, CanvasSource, Quality } = await loadMediabunny();
 		const output = new Output({
 			format: format.ext === 'mp4' ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
 			target: new BufferTarget(),
@@ -186,7 +176,7 @@ export class ExportVideo {
 
 	/** Endlessly looping GIF, with the best 256 colours per frame. */
 	async encodeGif(p) {
-		const { GIFEncoder, quantize, applyPalette } = await import(GIFENC_URL);
+		const { GIFEncoder, quantize, applyPalette } = await loadGifenc();
 		const { width, height } = this.canvas;
 		const gif = GIFEncoder();
 		for (const { frame, delay } of gifFrames(p)) {
@@ -201,13 +191,7 @@ export class ExportVideo {
 	}
 
 	download() {
-		if (!this.lastBlobUrl) return;
-		const a = document.createElement('a');
-		a.href = this.lastBlobUrl;
-		a.download = this.lastFileName;
-		document.body.appendChild(a);
-		a.click();
-		a.remove();
+		if (this.result) download(this.result, this.lastFileName);
 	}
 
 	setProgress(fraction) {

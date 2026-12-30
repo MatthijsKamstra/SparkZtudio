@@ -1,6 +1,11 @@
+import { ask } from './ask.js';
 import { readImageFile } from './assets.js';
 import { CanvasMenu } from './canvas-menu.js';
+import { Documents } from './documents.js';
+import { ExportVideo } from './export-video.js';
+import { exportImage } from './export.js';
 import { Model } from './model/model.js';
+import { createProject } from './model/project.js';
 import { ProjectStore } from './project-store.js';
 
 /** Navbar menus (File, Edit, View, Layer) and the New Document dialog. */
@@ -13,23 +18,24 @@ export class Menu {
 
 	init() {
 		const model = new Model();
+		const documents = new Documents();
 		const wire = (id, fn) => {
 			const el = document.getElementById(id);
 			if (el) el.addEventListener('click', (e) => { e.preventDefault(); fn(); });
 		};
 
 		// File
-		wire('newFile', () => model.newFile());
-		wire('openFolder', () => model.openFolder());
-		wire('closeFile', () => model.closeFile());
-		wire('saveFile', () => model.saveFile());
-		wire('saveAsFile', () => model.saveAsFile());
-		wire('exportFile', () => model.exportFile());
-		wire('exportMovie', () => model.exportMovie());
-		wire('labelOpenFile', () => model.openFile());
-		wire('importFileLabel', () => model.importFile());
+		wire('newFile', () => this.newFile());
+		wire('openFolder', () => documents.openFolder());
+		wire('closeFile', () => documents.close());
+		wire('saveFile', () => documents.save());
+		wire('saveAsFile', () => documents.saveAs());
+		wire('exportFile', () => exportImage());
+		wire('exportMovie', () => this.exportMovie());
+		wire('openFile', () => documents.openFile());
+		wire('importSvg', () => this.importSvg());
 		wire('addGoogleFont', async () => {
-			const url = prompt('Google Fonts stylesheet URL', 'https://fonts.googleapis.com/css2?family=Kenia&display=swap');
+			const url = await ask('Google Fonts stylesheet URL', 'https://fonts.googleapis.com/css2?family=Kenia&display=swap');
 			if (!url) return;
 			try {
 				const families = await model.addGoogleFont(url.trim());
@@ -39,11 +45,11 @@ export class Menu {
 			}
 		});
 
-		document.getElementById('openFileInput3').addEventListener('change', (e) => {
-			this.readFile(e.target, (text) => model.openProjectText(text));
-		});
-		document.getElementById('importFile3').addEventListener('change', (e) => {
-			this.readFile(e.target, (text, file) => model.importSvgText(text, file.name));
+		wire('importToStage', () => document.getElementById('importToStageInput').click());
+		document.getElementById('importSvgInput').addEventListener('change', async (e) => {
+			const file = e.target.files[0];
+			e.target.value = ''; // allow opening the same file again
+			if (file) documents.openSvg(await file.text(), file.name);
 		});
 		document.getElementById('importToStageInput').addEventListener('change', async (e) => {
 			const input = e.target;
@@ -64,7 +70,7 @@ export class Menu {
 			const height = Number(document.getElementById('svgHeight').value);
 			if (!(width > 0 && height > 0)) return;
 			bootstrap.Modal.getOrCreateInstance(document.getElementById('svgPropertiesModal')).hide();
-			model.newProject({ width, height });
+			documents.load(createProject({ width, height }), { remember: false, dirty: true });
 		});
 
 		// Edit
@@ -95,13 +101,17 @@ export class Menu {
 		this.refreshRecentFiles();
 	}
 
-	readFile(input, callback) {
-		const file = input.files[0];
-		if (!file) return;
-		const reader = new FileReader();
-		reader.onload = () => callback(reader.result, file);
-		reader.readAsText(file);
-		input.value = ''; // allow opening the same file again
+	newFile() {
+		bootstrap.Modal.getOrCreateInstance(document.getElementById('svgPropertiesModal')).show();
+	}
+
+	importSvg() {
+		document.getElementById('importSvgInput').click();
+	}
+
+	exportMovie() {
+		new Model().stop();
+		new ExportVideo().open();
 	}
 
 	/** File > Open Recent, from the last 5 opened projects. */
@@ -130,7 +140,7 @@ export class Menu {
 			a.textContent = name;
 			a.addEventListener('click', (e) => {
 				e.preventDefault();
-				new Model().openProjectText(jsonStr);
+				new Documents().openProject(jsonStr);
 			});
 			li.appendChild(a);
 			container.appendChild(li);

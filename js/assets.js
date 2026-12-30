@@ -24,7 +24,7 @@ function googleFontsUrl(value) {
 	return url.href;
 }
 
-/** Browser implementation. A desktop build can replace this module with a local font provider. */
+/** Download the font files and embed them, so the project also works offline. */
 export async function fetchGoogleFont(value) {
 	const source = googleFontsUrl(value);
 	const response = await fetch(source);

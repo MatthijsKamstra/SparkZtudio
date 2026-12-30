@@ -1,3 +1,9 @@
+@font-face {
+  font-family: "Kenia";
+  src: url("../vendor/kenia/kenia-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+}
+
 /* ============================================================
    Style - dark/light mode aware
    ============================================================ */
@@ -450,4 +456,54 @@ th.tl-current {
 #effectsDropdown + .dropdown-menu {
   max-height: calc(100vh - 70px);
   overflow-y: auto;
+}
+
+/* Fixed sizes of separate controls */
+#currentFileName {
+  max-width: 160px;
+}
+#zoomLevelDisplay {
+  min-width: 38px;
+  text-align: center;
+  cursor: pointer;
+}
+#playheadDisplay {
+  min-width: 50px;
+  font-size: 0.72rem;
+  text-align: center;
+}
+#timelineToolbar {
+  font-size: 0.8rem;
+}
+#timelineFrameRate {
+  width: 52px;
+}
+#timeLineTotalFrames {
+  width: 62px;
+}
+#timeLineTotalTime {
+  width: 56px;
+}
+#exportFormat {
+  width: auto;
+}
+
+/* Covers the app while it has no focus, see js/focus.js */
+#inputBlocker {
+  position: absolute;
+  inset: 0;
+  z-index: 10000;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+#askDialog {
+  width: min(460px, 90vw);
+  padding: 14px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 4px;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+#askDialog .form-control {
+  margin: 6px 0 12px;
 }
