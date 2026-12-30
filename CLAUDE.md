@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**Spark Studio** is een lichte Flash-variant in de browser: SVG-lagen op een stage, keyframes met motion tweens, opslaan als JSON, export naar MP4/WebM. Doel: korte, simpele animaties voor het web, zo dicht mogelijk bij Flash en zo makkelijk mogelijk, met anime-trucs die met stilstaande beelden beweging suggereren. Persoonlijk leerproject: single-user, geen cloud, Chrome-first, later een desktop-wrapper (Electron of Tauri).
+**Spark Studio** is een lichte Flash-variant in de browser: SVG-lagen op een stage, keyframes met motion tweens, opslaan als JSON, export naar MP4/WebM. Doel: korte, simpele animaties voor het web, zo dicht mogelijk bij Flash en zo makkelijk mogelijk, met anime-trucs die met stilstaande beelden beweging suggereren. Persoonlijk leerproject: single-user, geen cloud, Chrome-first. Eén app met twee startmanieren: online in de browser en op de desktop met Electron.
 
 Vanilla JS met ES modules, geen framework en geen buildstap. Bootstrap 5, Bootstrap Icons, Mediabunny (video-encoder) en gifenc (GIF) staan in `vendor/`; `bootstrap` is een global.
 
@@ -16,10 +16,12 @@ ES modules werken niet via `file://`, dus start een webserver in de root:
 python3 -m http.server 8000   # open http://localhost:8000
 ```
 
-De effecten hebben tests; de UI niet, controleer die in de browser. Er is geen linter.
+Desktop: `npm install` en dan `npm start`; `npm run package` maakt een losse app in `dist/`.
+
+De effecten en de bestandstoegang van Electron hebben tests; de UI niet, controleer die in de browser. Er is geen linter.
 
 ```bash
-node --test test/*.test.mjs
+npm test
 node --test --test-name-pattern="snap" test/effects.test.mjs   # één test
 node examples/anime/generate.mjs                               # examples/anime opnieuw maken
 ```
@@ -42,7 +44,8 @@ Import, sanitizing en `normalizeProject` gebruiken `DOMParser` en werken alleen 
 - `js/canvas.js`, `js/timeline.js`, `js/properties.js`: de drie views die `Model.notify` bijwerkt.
 - `js/export-video.js`: rendert elk frame via `renderFrameSvg` naar een canvas en encodeert met WebCodecs, dus onafhankelijk van afspeelsnelheid. GIF gaat via gifenc; `js/model/gif-frames.js` bepaalt timing en afmeting.
 - `js/documents.js`: open animaties (tabs), autosave, projectmap, openen en opslaan.
-- `js/platform.js`: het enige bestand dat weet hoe bestanden bereikt worden. Online de File System Access API, met upload en download als terugval.
+- `js/platform.js`: het enige bestand dat weet hoe bestanden bereikt worden. Online de File System Access API, met upload en download als terugval; in Electron levert `electron/preload.cjs` dezelfde functies als `window.sparkDesktop`.
+- `electron/`: de schil. `main.js` maakt het venster en serveert de app via `app://spark` (alleen `index.html`, `css/`, `js/` en `vendor/`), `files.js` leest en schrijft alleen in mappen en bestanden die de gebruiker koos.
 - `js/assets.js`: Google Fonts en rasterafbeeldingen omzetten naar ingebedde data-URL's.
 
 De views, `Model`, `Menu`, `CanvasMenu`, `Tools`, `Shortcuts`, `Documents`, `ProjectStore` en `ExportVideo` zijn singletons: `new Canvas()` geeft altijd dezelfde instantie. `Layout` en `Focus` zijn gewone classes.
@@ -101,6 +104,7 @@ De stage (`Canvas.build`/`render`, live DOM) en de export (`renderFrameSvg`, SVG
 - **Vorm-tool**: `Tools.BUTTONS` plus knop in `index.html`, markup in `Canvas.shapeMarkup`, sneltoets in `shortcuts.js`.
 - **Animeerbare eigenschap**: key in `DEFAULT_STATE`, beide renderpaden, en een veld in `properties.js`. `pickState` en `getLayerState` ondersteunen alleen getallen; een kleur-tween vraagt daar dus aanpassing.
 - **Laag- of keyframe-actie**: Model-methode met `snapshot()` vooraf en `changed(type)` achteraf.
+- **Bestandsfunctie**: in beide versies toevoegen, `js/platform.js` en `electron/` (`preload.cjs`, `main.js`), met dezelfde naam en argumenten. Verder mag geen code weten of de app online of op de desktop draait.
 - **UI**: eerst HTML, dan CSS, dan JS. Het app-uiterlijk staat volledig in `css/app-theme.css` en moet uit te schakelen blijven: functionele stijlen horen in de andere CSS-bestanden.
 
 ## Aandachtspunten
@@ -115,7 +119,7 @@ De stage (`Canvas.build`/`render`, live DOM) en de export (`renderFrameSvg`, SVG
 - Undo deelt strings via `cloneData`. Gebruik geen `JSON.stringify` of `structuredClone` voor snapshots; die kopiëren ingebedde foto's.
 - De timeline bouwt een tabel van lagen × frames zonder virtualisatie en kan traag worden boven 100 frames.
 
-Open werk staat in `TODO.md`: eerst Electron, dan een MCP.
+Open werk staat in `TODO.md`.
 
 ## Conventies
 
