@@ -1,7 +1,6 @@
-import { LocalStorageHandler } from './local-storage.js';
-
 const DB_NAME = 'SparkZtudio';
 const STORE = 'projects';
+const OLD_PREFIX = 'SparkZtudio-'; // localStorage keys of older versions
 
 /** Project storage in IndexedDB: localStorage (about 5 MB) is too small for embedded photos. */
 export class ProjectStore {
@@ -9,7 +8,6 @@ export class ProjectStore {
 	constructor() {
 		if (ProjectStore.instance) return ProjectStore.instance;
 		ProjectStore.instance = this;
-		this.local = new LocalStorageHandler();
 		this.warned = false;
 	}
 
@@ -35,7 +33,11 @@ export class ProjectStore {
 		} catch (e) {
 			console.error('ProjectStore.get(): IndexedDB failed', e);
 		}
-		return this.local.getItem(key); // saved by an older version
+		try {
+			return JSON.parse(localStorage.getItem(OLD_PREFIX + key));
+		} catch (e) {
+			return null;
+		}
 	}
 
 	async write(action) {
@@ -55,7 +57,7 @@ export class ProjectStore {
 	async set(key, value) {
 		try {
 			await this.write((store) => store.put(value, key));
-			this.local.removeItem(key);
+			localStorage.removeItem(OLD_PREFIX + key);
 		} catch (e) {
 			console.error('ProjectStore.set(): IndexedDB failed', e);
 			if (!this.warned) alert('Spark could not autosave this project. Use File > Save to keep your work.');

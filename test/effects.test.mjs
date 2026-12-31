@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { applyEffect } from '../js/model/effects.js';
-import { cloneData, createKeyframe, createLayer, createProject, getLayerState, renderFrameSvg } from '../js/model/project.js';
+import { cloneData, createKeyframe, createLayer, createProject, getLayerState, insertFrame, removeFrame, renderFrameSvg } from '../js/model/project.js';
 
 function setup(keyframes, count = 1) {
 	const layers = Array.from({ length: count }, (_, i) => createLayer({ name: `L${i}`, content: '<rect width="10" height="10"/>', cx: 5, cy: 5 }));
@@ -148,4 +148,18 @@ test('cloneData is independent', () => {
 	assert.deepEqual(copy, project);
 	copy.layers[0].keyframes[0].x = 9;
 	assert.equal(project.layers[0].keyframes[0].x, 0);
+});
+
+test('insert and remove frame move later keyframes', () => {
+	const layer = createLayer();
+	const frames = () => layer.keyframes.map((k) => k.frame);
+	layer.keyframes = [1, 10, 11].map((f) => createKeyframe(f, { x: f }));
+	insertFrame(layer, 5);
+	assert.deepEqual(frames(), [1, 11, 12]);
+	removeFrame(layer, 5);
+	assert.deepEqual(frames(), [1, 10, 11]);
+	removeFrame(layer, 10); // the next keyframe takes its place
+	assert.deepEqual(layer.keyframes.map((k) => [k.frame, k.x]), [[1, 1], [10, 11]]);
+	removeFrame(layer, 1);
+	assert.deepEqual(frames(), [1, 9]);
 });

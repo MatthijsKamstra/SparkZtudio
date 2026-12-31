@@ -21,7 +21,7 @@ De effecten hebben tests; de UI niet, controleer die in de browser. Er is geen l
 ```bash
 node --test test/*.test.mjs
 node --test --test-name-pattern="snap" test/effects.test.mjs   # één test
-node node/anime-examples.mjs                                   # examples/anime opnieuw maken
+node examples/anime/generate.mjs                               # examples/anime opnieuw maken
 ```
 
 De pure functies in `js/model/project.js` die geen DOM nodig hebben (tweening, `renderFrameSvg`, `createProject`) zijn ook los in Node aan te roepen:
@@ -31,8 +31,6 @@ node -e "import('./js/model/project.js').then(m => console.log(m.getLayerState(m
 ```
 
 Import, sanitizing en `normalizeProject` gebruiken `DOMParser` en werken alleen in de browser.
-
-`node/export.js` en `node/minify.js` gebruiken relatieve paden; draai ze vanuit `node/` (`cd node && npm install && node export.js`). `export.js` maakt voorbeeldprojecten van `examples/svg/export/*.svg`, nog in formaat v1. `minify.js` minificeert alleen het ongebruikte `js/inter.js`.
 
 ## Architectuur
 
@@ -46,7 +44,7 @@ Import, sanitizing en `normalizeProject` gebruiken `DOMParser` en werken alleen 
 - `js/documents.js`: tabs en projectmap (File System Access API, met download als terugval).
 - `js/assets.js`: Google Fonts en rasterafbeeldingen omzetten naar ingebedde data-URL's.
 
-De views, `Model`, `Menu`, `CanvasMenu`, `Tools`, `Shortcuts`, `Documents`, `ProjectStore` en `ExportVideo` zijn singletons: `new Canvas()` geeft altijd dezelfde instantie. `Export`, `Layout`, `Focus` en `LocalStorageHandler` zijn gewone classes.
+De views, `Model`, `Menu`, `CanvasMenu`, `Tools`, `Shortcuts`, `Documents`, `ProjectStore` en `ExportVideo` zijn singletons: `new Canvas()` geeft altijd dezelfde instantie. `Export`, `Layout` en `Focus` zijn gewone classes.
 
 ### Datastroom
 
@@ -102,24 +100,20 @@ De stage (`Canvas.build`/`render`, live DOM) en de export (`renderFrameSvg`, SVG
 - **Vorm-tool**: `Tools.BUTTONS` plus knop in `index.html`, markup in `Canvas.shapeMarkup`, sneltoets in `shortcuts.js`.
 - **Animeerbare eigenschap**: key in `DEFAULT_STATE`, beide renderpaden, en een veld in `properties.js`. `pickState` en `getLayerState` ondersteunen alleen getallen; een kleur-tween vraagt daar dus aanpassing.
 - **Laag- of keyframe-actie**: Model-methode met `snapshot()` vooraf en `changed(type)` achteraf.
-- **UI**: eerst HTML, dan CSS, dan JS.
+- **UI**: eerst HTML, dan CSS, dan JS. Het app-uiterlijk staat volledig in `css/app-theme.css` en moet uit te schakelen blijven: functionele stijlen horen in de andere CSS-bestanden.
 
 ## Aandachtspunten
 
 - SVG uit bestanden gaat bij laden door `sanitizeSvgMarkup`/`sanitizeElement`. Houd dat zo voor nieuwe importroutes, want `content` wordt via `innerHTML` in de pagina gezet. Escape losse waarden met `escapeXml`.
-- Externe bronnen in SVG (`<image href="https://...">`, externe fonts) renderen niet in de export. Bed ze in via Place Image en Add Google Font.
+- Externe bronnen in SVG (`<image href="https://...">`, externe fonts) renderen niet in de export. Bed ze in via Import to Stage en Add Google Font.
+- `importSvgLayers` hernoemt id's van geïmporteerde SVG's, zodat gradients van verschillende bestanden niet botsen. CSS-classes in `<style>` kunnen nog wel botsen.
+- Mask Reveal gebruikt de bounding box; een exact horizontale of verticale lijn verschijnt daardoor pas aan het eind.
 - H.264 vereist even afmetingen; de export rondt naar boven af.
 - Autosave en Open Recent staan in IndexedDB (`ProjectStore`), omdat localStorage te klein is voor foto's. `ProjectStore.get` valt terug op oude localStorage-gegevens.
 - Undo deelt strings via `cloneData`. Gebruik geen `JSON.stringify` of `structuredClone` voor snapshots; die kopiëren ingebedde foto's.
 - De timeline bouwt een tabel van lagen × frames zonder virtualisatie en kan traag worden boven 100 frames.
-- Elke class heeft `IS_DEBUG = false`; zet die aan voor console-output.
 
-## Verouderde code en documentatie
-
-- Ongebruikte v1-code in `js/`: `inter.js`, `inter.min.js`, `inter-dummy-data.js`, `defaults.js`, `timeline-menu.js`, `utils/color-converter.js`. `_old/` en `_research/` zijn oude experimenten. Bouw hier niet op voort.
-- `.github/copilot-instructions.md` beschrijft nog v1. De npm-scripts en `.gitlab-ci.yml` die erin staan, bestaan niet.
-
-Open werk staat in `TODO.md`.
+Open werk staat in `TODO.md`: eerst Electron, dan een MCP.
 
 ## Conventies
 

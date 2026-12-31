@@ -28,8 +28,6 @@ const field = (id, label, step = 1, title = '') => `
 /** Property inspector: selected layer at the current frame, plus document settings. */
 export class Properties {
 
-	IS_DEBUG = false;
-
 	constructor() {
 		if (Properties.instance) return Properties.instance;
 		Properties.instance = this;

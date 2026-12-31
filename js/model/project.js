@@ -125,6 +125,18 @@ export function governingKeyframe(layer, frame) {
 	return found;
 }
 
+/** F5: one extra frame after `frame`; later keyframes move along. */
+export function insertFrame(layer, frame) {
+	for (const k of layer.keyframes) if (k.frame > frame) k.frame++;
+}
+
+/** Shift+F5: take out `frame`; a keyframe there stays, unless the next one moves into its place. */
+export function removeFrame(layer, frame) {
+	const kf = keyframeAt(layer, frame);
+	if (kf && keyframeAt(layer, frame + 1)) layer.keyframes.splice(layer.keyframes.indexOf(kf), 1);
+	for (const k of layer.keyframes) if (k.frame > frame) k.frame--;
+}
+
 export function nextKeyframe(layer, kf) {
 	const i = layer.keyframes.indexOf(kf);
 	return i >= 0 ? layer.keyframes[i + 1] || null : null;
@@ -300,6 +312,33 @@ export function importSvgProject(svgText, fileName = 'imported.svg') {
 
 	const baseName = fileName.replace(/\.svg$/i, '') || 'imported';
 	return createProject({ exportName: baseName, projectName: baseName, width, height, viewBox, defs, layers });
+}
+
+/**
+ * Layers of an SVG file for an existing project: { layers, defs }. Ids get a prefix so gradients of
+ * different files do not mix, and the drawing is centred and scaled down when it does not fit.
+ */
+export function importSvgLayers(project, svgText, fileName, frame = 1) {
+	const source = importSvgProject(svgText, fileName);
+	const prefix = `${newId('svg')}-`;
+	const markup = source.defs + source.layers.map((l) => l.content).join('');
+	const ids = new Set([...markup.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
+	const rename = (text) => text
+		.replace(/(\sid=")([^"]+)"/g, `$1${prefix}$2"`)
+		.replace(/(url\((?:&quot;|['"])?#|href="#)([^)"'&]+)/g, (all, start, id) => (ids.has(id) ? `${start}${prefix}${id}` : all));
+
+	const [vx, vy, vw, vh] = project.viewBox;
+	const [sx, sy, sw, sh] = source.viewBox;
+	const scale = Math.min(1, vw / sw, vh / sh);
+	const x = round(vx + (vw - sw * scale) / 2 - sx * scale);
+	const y = round(vy + (vh - sh * scale) / 2 - sy * scale);
+	const placed = x || y || scale !== 1;
+	const layers = source.layers.filter((l) => l.content).map((l) => createLayer({
+		name: l.name,
+		frame,
+		content: placed ? `<g transform="translate(${x} ${y}) scale(${round(scale)})">${rename(l.content)}</g>` : rename(l.content),
+	}));
+	return { layers, defs: rename(source.defs) };
 }
 
 // ____________________________________ appearance & text ____________________________________

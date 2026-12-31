@@ -4,8 +4,6 @@ import { Model, ProjectVars } from './model/model.js';
 /** Zoom and playback controls under the stage. */
 export class CanvasMenu {
 
-	IS_DEBUG = false;
-
 	constructor() {
 		if (CanvasMenu.instance) return CanvasMenu.instance;
 		CanvasMenu.instance = this;

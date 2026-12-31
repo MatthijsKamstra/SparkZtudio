@@ -26,8 +26,6 @@ const rotatePoint = (p, deg) => {
 /** The stage: renders the current frame and handles select/move/scale/rotate and the drawing tools. */
 export class Canvas {
 
-	IS_DEBUG = false;
-
 	stage = null;
 	layerGroups = new Map();
 	drag = null;

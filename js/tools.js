@@ -1,8 +1,6 @@
 /** Tool palette: current tool plus fill/stroke settings for the drawing tools. */
 export class Tools {
 
-	IS_DEBUG = false;
-
 	current = 'select';
 	fillColor = '#3399ff';
 	strokeColor = '#000000';

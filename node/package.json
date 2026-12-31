@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "svgo": "^3.3.2",
-    "terser": "^5.36.0"
-  }
-}

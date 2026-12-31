@@ -1,0 +1,438 @@
+/* ============================================================
+   App look on top of Bootstrap, after the Flash workspace: neutral
+   grey panels with a gripper, compact controls, native type.
+   Optional: turn it off with View > App Look, or remove its <link>
+   from index.html. Nothing else depends on this file.
+   ============================================================ */
+
+:root,
+[data-bs-theme="light"] {
+  --app-stage-area: #a5a9ae;
+  --app-panel: #e4e5e7;
+  --app-title: #d0d3d6;
+  --app-field: #ffffff;
+  --app-line: #b0b4b9;
+  --app-ink: #1f2226;
+  --app-ink-soft: #555b62;
+  --app-hover: #cbd0d5;
+  --app-select: #2a66ab;
+  --app-tween: #c9d3ee;
+  --app-tween-line: #5a6fae;
+}
+
+[data-bs-theme="dark"] {
+  --app-stage-area: #27292c;
+  --app-panel: #383b3f;
+  --app-title: #44484d;
+  --app-field: #26282b;
+  --app-line: #212326;
+  --app-ink: #e0e2e5;
+  --app-ink-soft: #a9afb6;
+  --app-hover: #50555b;
+  --app-select: #3b78c0;
+  --app-tween: #434d6b;
+  --app-tween-line: #96a8dd;
+}
+
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+  --bs-body-font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --bs-body-font-size: 12px;
+  --bs-body-line-height: 1.35;
+  --bs-body-bg: var(--app-panel);
+  --bs-body-color: var(--app-ink);
+  --bs-emphasis-color: var(--app-ink);
+  --bs-secondary-color: var(--app-ink-soft);
+  --bs-secondary-bg: var(--app-title);
+  --bs-tertiary-bg: var(--app-title);
+  --bs-border-color: var(--app-line);
+  --bs-border-radius: 3px;
+  --bs-border-radius-sm: 2px;
+  --bs-border-radius-lg: 4px;
+  --bs-primary: var(--app-select);
+}
+
+body {
+  user-select: none;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+body.active {
+  outline: none;
+}
+#inputBlocker {
+  background: transparent !important;
+}
+.text-muted {
+  color: var(--app-ink-soft) !important;
+}
+:focus-visible {
+  outline: 2px solid var(--app-select) !important;
+  outline-offset: 1px;
+  box-shadow: none !important;
+}
+
+/* Controls respond at once, without fades */
+.btn,
+.nav-link,
+.form-control,
+.form-check-input,
+.accordion-button {
+  transition: none !important;
+}
+
+/* Menu bar */
+#menuWrapper {
+  padding: 0;
+  min-height: 30px;
+  background: var(--app-panel);
+  border-bottom: 1px solid var(--app-line);
+}
+#menuWrapper .container-fluid {
+  padding: 0 8px;
+}
+#menuWrapper .navbar-nav {
+  margin-block: 0 !important;
+}
+.navbar-brand {
+  margin-right: 10px;
+  padding: 0;
+  font-size: 15px;
+}
+.navbar-brand i {
+  display: none;
+}
+#menuWrapper .nav-link {
+  padding: 5px 9px;
+  color: var(--app-ink);
+  cursor: default;
+}
+#menuWrapper .nav-link:hover {
+  background: var(--app-hover);
+}
+#menuWrapper .nav-link.show {
+  background: var(--app-select);
+  color: #fff;
+}
+#menuWrapper .nav-link::after {
+  display: none;
+}
+#darkModeToggle {
+  padding: 2px 6px;
+}
+
+/* Menus */
+.dropdown-menu {
+  --bs-dropdown-font-size: 12px;
+  --bs-dropdown-min-width: 210px;
+  --bs-dropdown-padding-y: 4px;
+  --bs-dropdown-spacer: 0;
+  --bs-dropdown-item-padding-y: 3px;
+  --bs-dropdown-item-padding-x: 14px;
+  --bs-dropdown-header-color: var(--app-ink-soft);
+  --bs-dropdown-header-padding-y: 5px;
+  --bs-dropdown-header-padding-x: 14px;
+  --bs-dropdown-divider-margin-y: 4px;
+  --bs-dropdown-link-hover-bg: var(--app-select);
+  --bs-dropdown-link-hover-color: #fff;
+  --bs-dropdown-link-active-bg: var(--app-select);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+}
+#menuWrapper .dropdown-menu {
+  margin-top: 0;
+}
+.dropdown-item {
+  cursor: default;
+}
+.dropdown-item .opacity-25 {
+  opacity: 0.65 !important;
+  padding-left: 24px;
+}
+.dropdown-header {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Buttons are flat until you point at them */
+.btn {
+  --bs-btn-font-size: 12px;
+  --bs-btn-border-radius: 3px;
+  cursor: default;
+}
+#toolsWrapper .btn,
+#canvasMenu .btn,
+#timelineToolbar .btn,
+#darkModeToggle,
+#propertiesWrapper .btn-outline-secondary {
+  border: 1px solid transparent !important;
+  background: none;
+  color: var(--app-ink);
+}
+/* style.css gives these a surface of their own in dark mode */
+[data-bs-theme="dark"] #toolsWrapper .btn-light {
+  background: none;
+}
+[data-bs-theme] #toolsWrapper .btn.btn:hover,
+#canvasMenu .btn:hover,
+#timelineToolbar .btn:hover,
+#darkModeToggle:hover,
+#propertiesWrapper .btn-outline-secondary:hover {
+  background: var(--app-hover);
+}
+#toolsWrapper .btn:active,
+#canvasMenu .btn:active,
+#timelineToolbar .btn:active {
+  background: var(--app-line);
+}
+#toolsWrapper .btn.active,
+#canvasMenu .btn.active {
+  outline: none;
+  background: var(--app-select) !important;
+  color: #fff !important;
+}
+.btn-primary {
+  --bs-btn-bg: var(--app-select);
+  --bs-btn-border-color: var(--app-select);
+  --bs-btn-hover-bg: var(--app-select);
+  --bs-btn-hover-border-color: var(--app-select);
+}
+
+/* Fields */
+.form-control,
+.form-select {
+  border-color: var(--app-line);
+  background-color: var(--app-field);
+  color: var(--app-ink);
+  font-size: 12px;
+  box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08);
+  user-select: text;
+}
+.form-control-sm {
+  min-height: 0;
+  height: 22px;
+  padding: 1px 5px;
+}
+.form-check-input:checked {
+  border-color: var(--app-select);
+  background-color: var(--app-select);
+}
+.form-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: var(--app-line);
+}
+.form-range::-webkit-slider-thumb {
+  width: 9px;
+  height: 14px;
+  margin-top: -6px;
+  border: 1px solid var(--app-ink-soft);
+  border-radius: 2px;
+  background: var(--app-field);
+}
+input[type="number"]::-webkit-inner-spin-button {
+  display: none;
+}
+
+/* Tools and splitters */
+#toolsWrapper {
+  padding: 6px !important;
+  border-right: 0;
+}
+#toolsWrapper .btn {
+  width: 34px;
+  height: 30px;
+  font-size: 15px;
+}
+.resizer,
+.resizer-horizontal {
+  background: var(--app-line) !important;
+  background-clip: content-box !important;
+}
+#resizer1,
+#resizer2 {
+  padding: 0 2px;
+}
+#resizer3 {
+  padding: 2px 0;
+}
+
+/* Documents and stage */
+#documentTabs {
+  min-height: 26px;
+  align-items: end;
+  background: var(--app-title);
+  scrollbar-width: none;
+}
+.document-tab button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.document-tab--active {
+  box-shadow: inset 0 2px 0 var(--app-select);
+}
+#canvasWrapper {
+  background: var(--app-stage-area);
+}
+#canvasWrapper #svgWrapper {
+  padding-bottom: 32px;
+}
+#canvasWrapper #svgWrapper #svg-container {
+  border: 0;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+#canvasWrapper #canvasMenu {
+  min-height: 32px;
+  padding: 2px 8px;
+}
+#canvasMenu .badge {
+  background: none !important;
+  color: var(--app-ink);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+/* Panels: title bar with a gripper */
+#propertiesWrapper {
+  border-left: 0;
+}
+.accordion {
+  --bs-accordion-border-radius: 0;
+  --bs-accordion-inner-border-radius: 0;
+  --bs-accordion-border-width: 0;
+  --bs-accordion-bg: var(--app-panel);
+  --bs-accordion-active-bg: var(--app-title);
+  --bs-accordion-active-color: var(--app-ink);
+  --bs-accordion-btn-bg: var(--app-title);
+  --bs-accordion-btn-icon-width: 9px;
+}
+#propertiesWrapper .accordion-button {
+  height: 26px;
+  padding: 0 8px;
+  gap: 8px;
+  border-bottom: 1px solid var(--app-line);
+  box-shadow: none;
+  color: var(--app-ink);
+  font-size: 12px;
+  cursor: default;
+}
+#propertiesWrapper .accordion-button::before {
+  content: "";
+  width: 6px;
+  height: 12px;
+  background: radial-gradient(circle, var(--app-ink-soft) 35%, transparent 40%) 0 0 / 3px 3px;
+}
+/* Bootstrap draws this arrow as an image; a plain triangle follows the text colour */
+#propertiesWrapper .accordion-button::after {
+  height: 6px;
+  background: var(--app-ink-soft);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+#propertiesWrapper .accordion-body {
+  padding: 8px;
+  font-size: 12px;
+}
+.prop-form .prop-group .input-group-text {
+  min-width: 30px;
+  border-color: transparent;
+  background: none;
+  color: var(--app-ink-soft);
+  font-size: 11px;
+}
+.prop-form .prop-group .form-control {
+  height: 22px;
+  border-radius: 2px !important;
+  font-size: 12px;
+}
+.prop-info,
+.prop-form .form-check-label {
+  font-size: 11px;
+}
+
+/* Timeline: the heart of the workspace */
+#timelineToolbar {
+  height: 30px;
+  padding-block: 2px !important;
+  background: var(--app-title);
+  font-size: 12px !important;
+}
+#timelineWrapper {
+  border-top: 0;
+}
+.timeline-scroll {
+  background: var(--app-panel);
+}
+.timeline-table {
+  --bs-table-bg: transparent;
+}
+#timelineWrapper .timeline-table thead th {
+  height: 22px;
+  background: var(--app-title);
+  font-size: 11px;
+  font-weight: 400;
+}
+#timelineWrapper .timeline-table td {
+  height: 22px;
+}
+.tl-label,
+.tl-icon {
+  font-size: 12px;
+}
+.timeline-table td.kf-cell {
+  background-color: var(--app-field);
+}
+.timeline-table td.kf-cell--band {
+  background-color: var(--app-title);
+}
+.timeline-table td.kf-cell--hold {
+  background-color: color-mix(in srgb, var(--app-title) 70%, var(--app-field));
+}
+.timeline-table td.kf-cell--tween,
+.timeline-table td.kf-cell--key.kf-cell--tween {
+  border-right-color: transparent !important;
+  background: linear-gradient(transparent 47%, var(--app-tween-line) 47% 54%, transparent 54%), var(--app-tween);
+}
+.timeline-table td.kf-cell--key.kf-cell--tween {
+  background: var(--app-tween);
+}
+.tl-row--selected > td.tl-fixed {
+  background: var(--app-select);
+  box-shadow: none;
+  color: #fff;
+}
+.tl-row--selected > td.kf-cell {
+  box-shadow: inset 0 1px 0 var(--app-select), inset 0 -1px 0 var(--app-select);
+}
+/* Playhead: one line through all layers instead of a box per cell */
+.timeline-table td.tl-current {
+  box-shadow: inset 2px 0 0 #d4242f !important;
+}
+#timelineWrapper .timeline-table th.tl-current {
+  background: #d4242f !important;
+}
+
+/* Dialogs */
+.modal-content {
+  border-radius: 4px;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.4);
+}
+.modal-header {
+  padding: 7px 12px;
+  background: var(--app-title);
+}
+.modal-title {
+  font-size: 12px !important;
+  font-weight: 600;
+}
+.modal-header .btn-close {
+  font-size: 9px;
+}
+.modal-body {
+  padding: 12px;
+}
+.modal-footer {
+  padding: 6px 12px;
+}
+.modal-footer .btn {
+  padding: 3px 12px;
+}
