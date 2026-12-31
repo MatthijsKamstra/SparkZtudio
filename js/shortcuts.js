@@ -1,4 +1,7 @@
 import { Canvas } from './canvas.js';
+import { Documents } from './documents.js';
+import { exportImage } from './export.js';
+import { Menu } from './menu.js';
 import { Model } from './model/model.js';
 import { Tools } from './tools.js';
 
@@ -17,7 +20,7 @@ export class Shortcuts {
 	onKeyDown(e) {
 		const target = e.target;
 		if (target.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-		if (document.querySelector('.modal.show')) return;
+		if (document.querySelector('.modal.show, dialog[open]')) return;
 
 		const model = new Model();
 		const key = e.key.toLowerCase();
@@ -28,13 +31,13 @@ export class Shortcuts {
 			if (key === 'z' && e.shiftKey) return run(() => model.redo());
 			if (key === 'z') return run(() => model.undo());
 			if (key === 'y') return run(() => model.redo());
-			if (key === 'n') return run(() => model.newFile());
-			if (key === 'o') return run(() => model.openFile());
-			if (key === 's' && e.shiftKey) return run(() => model.saveAsFile());
-			if (key === 's') return run(() => model.saveFile());
-			if (key === 'i') return run(() => model.importFile());
-			if (key === 'e' && e.shiftKey) return run(() => model.exportFile());
-			if (key === 'e') return run(() => model.exportMovie());
+			if (key === 'n') return run(() => new Menu().newFile());
+			if (key === 'o') return run(() => new Documents().openFile());
+			if (key === 's' && e.shiftKey) return run(() => new Documents().saveAs());
+			if (key === 's') return run(() => new Documents().save());
+			if (key === 'i') return run(() => new Menu().importSvg());
+			if (key === 'e' && e.shiftKey) return run(() => exportImage());
+			if (key === 'e') return run(() => new Menu().exportMovie());
 			if (key === 'd') return run(() => model.duplicateLayer());
 			return;
 		}

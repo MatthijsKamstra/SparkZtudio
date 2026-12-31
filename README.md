@@ -14,7 +14,7 @@ python3 -m http.server 8000
 # open http://localhost:8000 in Chrome, Edge, Firefox or Safari
 ```
 
-No build step. Bootstrap and the video encoder library ([Mediabunny](https://mediabunny.dev)) load from a CDN.
+No build step and no internet connection needed: all libraries are in `vendor/`. Only Add Google Font goes online.
 
 ### 2. Animate an SVG
 
@@ -54,7 +54,7 @@ The application look is one stylesheet on top of Bootstrap: `css/app-theme.css`.
 
 ### Project folder
 
-**File > Open Folder** opens every `.json`, `.spark` and `.svg` in a folder as a tab. **Save** writes back to the file (Chrome and Edge; other browsers download it). SVG and old v1 files are saved as a new `.json`, the original stays as it is.
+**File > Open Folder** opens every `.json`, `.spark` and `.svg` in a folder as a tab. Open it again to pick up files that changed on disk; tabs with unsaved changes are left alone. **Save** writes back to the file (Chrome and Edge; other browsers download it). SVG and old v1 files are saved as a new `.json`, the original stays as it is.
 
 ### Shortcuts
 

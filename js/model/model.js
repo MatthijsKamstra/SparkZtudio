@@ -3,21 +3,19 @@ import { CanvasMenu } from '../canvas-menu.js';
 import { Canvas } from '../canvas.js';
 import { Documents } from '../documents.js';
 import { ExportVideo } from '../export-video.js';
-import { Export } from '../export.js';
 import { Focus } from '../focus.js';
-import { Globals } from '../globals.js';
 import { Layout } from '../layout.js';
+import { initLook } from '../look.js';
 import { Menu } from '../menu.js';
-import { ProjectStore } from '../project-store.js';
 import { Properties } from '../properties.js';
 import { Shortcuts } from '../shortcuts.js';
 import { Timeline } from '../timeline.js';
 import { Tools } from '../tools.js';
 import { applyEffect, splitKeyframe } from './effects.js';
 import {
-	applyLayerStyle, cloneData, createDemoProject, createKeyframe, createLayer, createProject, DEFAULT_STATE, escapeXml, getLayerState,
-	governingKeyframe, importSvgLayers, importSvgProject, insertFrame, keyframeAt, normalizeProject, pickState, setLayerTextContent,
-	newId, removeFrame, sortKeyframes, splitLayerContent,
+	applyLayerStyle, cloneData, createKeyframe, createLayer, createProject, DEFAULT_STATE, escapeXml, getLayerState,
+	governingKeyframe, importSvgLayers, insertFrame, keyframeAt, pickState, removeFrame, setLayerTextContent,
+	sortKeyframes, splitLayerContent,
 } from './project.js';
 
 // The open project (format v2, see project.js). Reassigned on load/undo, so always read it fresh.
@@ -27,13 +25,8 @@ const UNDO_LIMIT = 100;
 
 export class Model {
 
-	IS_DEBUG = false;
-
 	currentFrame = 1;
 	selectedLayerId = null;
-	documents = []; // open animations: { id, project, undoStack, redoStack, currentFrame, selectedLayerId, handle, source, dirty }.
-	// handle: file that Save writes to; source: file it was opened from (SVG and v1 files are not overwritten)
-	activeDocumentId = null;
 	isPlaying = false;
 	isLooping = false;
 	undoStack = [];
@@ -45,8 +38,7 @@ export class Model {
 	}
 
 	init() {
-		if (this.IS_DEBUG) console.info(`Model.init() version ${Globals.version}`);
-
+		initLook();
 		new Layout().init();
 		new Canvas().init();
 		new CanvasMenu().init();
@@ -61,156 +53,23 @@ export class Model {
 
 		this.isLooping = localStorage.getItem('sparkLoop') === 'true';
 
-		return this.restoreAutosave();
+		return new Documents().restore();
 	}
 
-	async restoreAutosave() {
-		const store = new ProjectStore();
-		const workspace = await store.get('workspace');
-		// Before tabs existed there was one autosaved project.
-		const saved = workspace
-			? await Promise.all(workspace.ids.map((id) => store.get(`document:${id}`)))
-			: [{ project: await store.get('currentProject'), dirty: true }];
-		new Documents().folder = workspace?.folder || null;
-		for (const [index, doc] of saved.entries()) {
-			if (!doc?.project) continue;
-			try {
-				this.addDocument(normalizeProject(doc.project), { ...doc, id: workspace?.ids[index] });
-			} catch (e) {
-				console.warn('Model.restoreAutosave(): could not restore an autosaved project', e);
-			}
-		}
-		if (this.documents.length === 0) this.addDocument(createDemoProject(), { untouched: true });
-		const active = this.documents.find((d) => d.id === workspace?.active) || this.documents[0];
-		this.activateDocument(active.id);
-	}
+	// ____________________________________ open document ____________________________________
 
-	// ____________________________________ project lifecycle ____________________________________
-
-	/** Open a project in a new tab; an untouched start document makes room for it. */
-	load(project, { remember = true, dirty = false } = {}) {
-		const start = this.documents.find((d) => d.untouched);
-		const doc = this.addDocument(project, { dirty });
-		this.activateDocument(doc.id);
-		if (start) this.closeDocument(start.id);
-		if (remember) this.storeProjectFile();
-	}
-
-	addDocument(project, { id = newId('doc'), handle = null, source = null, dirty = false, untouched = false } = {}) {
-		const doc = { id, project, handle, source, dirty, untouched, undoStack: [], redoStack: [], currentFrame: 1, selectedLayerId: null };
-		this.documents.push(doc);
-		return doc;
-	}
-
-	activeDocument() {
-		return this.documents.find((d) => d.id === this.activeDocumentId) || null;
-	}
-
-	documentName(doc) {
-		const project = doc.id === this.activeDocumentId ? ProjectVars : doc.project;
-		return doc.handle?.name || `${project.exportName || 'project'}.json`;
-	}
-
-	/** Copy the live state back into the active document. */
-	stashDocument() {
-		const doc = this.activeDocument();
-		if (!doc) return;
+	/** The open animation, as Documents keeps it per tab. */
+	getState() {
 		const { undoStack, redoStack, currentFrame, selectedLayerId } = this;
-		Object.assign(doc, { project: ProjectVars, undoStack, redoStack, currentFrame, selectedLayerId });
+		return { project: ProjectVars, undoStack, redoStack, currentFrame, selectedLayerId };
 	}
 
-	activateDocument(id) {
-		const doc = this.documents.find((d) => d.id === id);
-		if (!doc) return;
+	setState({ project, undoStack, redoStack, currentFrame, selectedLayerId }) {
 		this.stop();
-		this.stashDocument();
-		this.storeDocuments();
-		this.activeDocumentId = id;
-		ProjectVars = doc.project;
-		this.undoStack = doc.undoStack;
-		this.redoStack = doc.redoStack;
-		this.currentFrame = doc.currentFrame;
-		this.selectedLayerId = doc.selectedLayerId;
+		ProjectVars = project;
+		Object.assign(this, { undoStack, redoStack, currentFrame, selectedLayerId });
 		injectProjectFonts(ProjectVars.fonts);
-		this.storeDocuments();
-		this.updateTitle();
 		this.notify('structure');
-	}
-
-	closeDocument(id) {
-		const index = this.documents.findIndex((d) => d.id === id);
-		if (index < 0) return;
-		if (this.documents.length === 1) this.addDocument(createProject(), { untouched: true });
-		const next = this.documents[index + 1] || this.documents[index - 1];
-		if (id === this.activeDocumentId) this.activateDocument(next.id);
-		this.documents.splice(index, 1);
-		new ProjectStore().remove(`document:${id}`);
-		this.storeDocuments();
-		new Documents().render();
-	}
-
-	markSaved(doc) {
-		doc.dirty = false;
-		this.storeDocuments();
-		this.updateTitle();
-	}
-
-	openProjectText(text) {
-		try {
-			this.load(normalizeProject(text));
-		} catch (e) {
-			alert(`Could not open project: ${e.message}`);
-		}
-	}
-
-	importSvgText(text, fileName) {
-		try {
-			this.load(importSvgProject(text, fileName));
-		} catch (e) {
-			alert(`Could not import SVG: ${e.message}`);
-		}
-	}
-
-	newProject({ width, height }) {
-		this.load(createProject({ width, height }), { remember: false, dirty: true });
-	}
-
-	/** Keep the last 5 opened projects for File > Open Recent. */
-	async storeProjectFile() {
-		const store = new ProjectStore();
-		const project = cloneData(ProjectVars);
-		const list = await store.get('projectFiles') || [];
-		await store.set('projectFiles', [...list, project].slice(-5));
-		new Menu().refreshRecentFiles();
-	}
-
-	autosave() {
-		clearTimeout(this._autosaveTimer);
-		this._autosaveTimer = setTimeout(() => this.storeDocuments(), 300);
-	}
-
-	/** Autosave the open tabs. Only documents that were not stored in this state yet are written. */
-	storeDocuments() {
-		clearTimeout(this._autosaveTimer);
-		this.stashDocument();
-		const store = new ProjectStore();
-		for (const doc of this.documents) {
-			if (doc.id !== this.activeDocumentId && doc.stored) continue;
-			doc.stored = true;
-			const { project, handle, source, dirty, untouched } = doc;
-			store.set(`document:${doc.id}`, { project, handle, source, dirty, untouched });
-		}
-		store.set('workspace', { ids: this.documents.map((d) => d.id), active: this.activeDocumentId, folder: new Documents().folder });
-	}
-
-	updateTitle() {
-		const doc = this.activeDocument();
-		const fileLabel = this.documentName(doc);
-		new Documents().render();
-		const nameEl = document.getElementById('currentFileName');
-		if (nameEl) nameEl.textContent = fileLabel;
-		document.title = `⚡ ${fileLabel} — Spark Studio`;
-		localStorage.setItem('sparkLastFile', JSON.stringify({ name: fileLabel, opened: Date.now() }));
 	}
 
 	/**
@@ -243,13 +102,7 @@ export class Model {
 
 	/** Call after every mutation of ProjectVars. */
 	changed(type) {
-		const doc = this.activeDocument();
-		if (!doc.dirty || doc.untouched) {
-			doc.dirty = true;
-			doc.untouched = false;
-			new Documents().render();
-		}
-		this.autosave();
+		new Documents().edited();
 		this.notify(type);
 	}
 
@@ -667,7 +520,7 @@ export class Model {
 		}
 		if (followsSize) p.viewBox = [0, 0, p.width, p.height];
 		this.currentFrame = Math.min(this.currentFrame, p.frameLength);
-		this.updateTitle();
+		new Documents().render();
 		this.changed('structure');
 	}
 
@@ -679,72 +532,5 @@ export class Model {
 		await injectProjectFonts(ProjectVars.fonts);
 		this.changed('structure');
 		return font.families;
-	}
-
-	// ____________________________________ file menu ____________________________________
-
-	newFile() {
-		const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('svgPropertiesModal'));
-		modal.show();
-	}
-
-	openFile() {
-		document.getElementById('openFileInput3').click();
-	}
-
-	importFile() {
-		document.getElementById('importFile3').click();
-	}
-
-	/** Save to the opened file or project folder; otherwise download a .json file. */
-	async saveFile() {
-		this.stashDocument();
-		const doc = this.activeDocument();
-		try {
-			if (await new Documents().save(doc, JSON.stringify(doc.project, null, 2))) return;
-		} catch (e) {
-			alert(`Could not save the file: ${e.message}`);
-			return;
-		}
-		new Export().file();
-		this.markSaved(doc);
-	}
-
-	openFolder() {
-		new Documents().openFolder();
-	}
-
-	/** Save under a new name; the tab continues with the new file. */
-	async saveAsFile() {
-		this.stashDocument();
-		const doc = this.activeDocument();
-		const suggestedName = this.documentName(doc).replace(/\.[^.]+$/, '.json');
-		if (window.showSaveFilePicker) {
-			try {
-				doc.handle = await window.showSaveFilePicker({ suggestedName, types: [{ accept: { 'application/json': ['.json'] } }] });
-			} catch (e) {
-				if (e.name !== 'AbortError') alert(`Could not save the file: ${e.message}`);
-				return;
-			}
-		} else {
-			const name = prompt('Save as', suggestedName);
-			if (!name) return;
-			ProjectVars.exportName = name.replace(/\.json$/i, '').replace(/[\\/:*?"<>|]/g, '-');
-			this.notify('structure');
-		}
-		await this.saveFile();
-	}
-
-	closeFile() {
-		new Documents().close(this.activeDocumentId);
-	}
-
-	exportFile() {
-		new Export().image();
-	}
-
-	exportMovie() {
-		this.stop();
-		new ExportVideo().open();
 	}
 }
