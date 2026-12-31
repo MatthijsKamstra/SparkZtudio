@@ -407,3 +407,47 @@ th.tl-current {
   border-color: var(--bs-border-color);
   color: var(--bs-body-color);
 }
+
+/* Open animations, like document tabs in Flash */
+#documentTabs {
+  display: flex;
+  width: 100%;
+  overflow-x: auto;
+  flex-shrink: 0;
+  background: var(--bs-tertiary-bg);
+  border-bottom: 1px solid var(--bs-border-color);
+}
+.document-tab {
+  display: flex;
+  flex-shrink: 0;
+  border-right: 1px solid var(--bs-border-color);
+}
+.document-tab button {
+  padding: 3px 8px;
+  border: 0;
+  background: none;
+  color: var(--bs-secondary-color);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.document-tab [data-action="close"] {
+  padding-left: 0;
+}
+.document-tab--active {
+  background: var(--bs-body-bg);
+}
+.document-tab--active button {
+  color: var(--bs-body-color);
+}
+
+/* Drop target while dragging a keyframe */
+.timeline-table td.kf-cell--drop {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+}
+
+/* The Effects menu is long; keep it reachable on small screens */
+#effectsDropdown + .dropdown-menu {
+  max-height: calc(100vh - 70px);
+  overflow-y: auto;
+}

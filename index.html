@@ -94,6 +94,10 @@
 									style="opacity: 0; position: absolute;">
 							</li>
 							<li>
+								<a class="dropdown-item" href="#" id="openFolder">Open Folder...</a>
+								<input type="file" id="openFolderInput" webkitdirectory hidden>
+							</li>
+							<li>
 								<hr class="dropdown-divider">
 							</li>
 							<li><a class="dropdown-item" href="#" id="saveFile">Save <span
@@ -123,8 +127,7 @@
 							<li>
 								<hr class="dropdown-divider">
 							</li>
-							<li><a class="dropdown-item disabled" href="#" id="closeFile">Close <span
-										class="opacity-25 float-end">⌘W</span></a></li>
+							<li><a class="dropdown-item" href="#" id="closeFile">Close</a></li>
 							<li>
 								<hr class="dropdown-divider">
 							</li>
@@ -165,6 +168,30 @@
 							<li><a class="dropdown-item" href="#" id="duplicateLayer">Duplicate Layer <span
 										class="opacity-25 float-end">⌘D</span></a></li>
 							<li><a class="dropdown-item" href="#" id="distributeToLayers">Distribute to Layers</a></li>
+							<li><a class="dropdown-item" href="#" id="startLayerHere">Start Layer Here</a></li>
+						</ul>
+					</li>
+					<li class="nav-item dropdown">
+						<a class="nav-link dropdown-toggle" href="#" id="effectsDropdown" role="button"
+							data-bs-toggle="dropdown" aria-expanded="false">Effects</a>
+						<ul class="dropdown-menu" aria-labelledby="effectsDropdown">
+							<li><h6 class="dropdown-header">Motion</h6></li>
+							<li><a class="dropdown-item" href="#" data-effect="microZoom">Micro Zoom</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="parallax">Parallax (all layers)</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="snap">Snap to Pose</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="slideIn" data-direction="left">Slide In from Left</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="slideIn" data-direction="right">Slide In from Right</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="slideIn" data-direction="top">Slide In from Top</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="slideIn" data-direction="bottom">Slide In from Bottom</a></li>
+							<li><h6 class="dropdown-header">Transition</h6></li>
+							<li><a class="dropdown-item" href="#" data-effect="maskReveal">Mask Reveal</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="blurBurst">Blur Burst</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="impactFrame" data-color="#ffffff">Impact Frame White</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="impactFrame" data-color="#000000">Impact Frame Black</a></li>
+							<li><h6 class="dropdown-header">Mood</h6></li>
+							<li><a class="dropdown-item" href="#" data-effect="speedLines">Speed Lines</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="contrastPulse">Contrast Pulse</a></li>
+							<li><a class="dropdown-item" href="#" data-effect="focusShift">Focus Shift</a></li>
 						</ul>
 					</li>
 					<li class="nav-item dropdown">
@@ -213,6 +240,7 @@
 
 		<div id="resizer1" class="resizer"></div>
 		<div id="canvasWrapper">
+			<div id="documentTabs"></div>
 			<div id="svgWrapper">
 				<div id="svg-container"> <!-- SVG will be inserted here dynamically --> </div>
 			</div>
@@ -320,9 +348,9 @@
 			<table class="table table-sm table-bordered align-middle mb-0 timeline-table">
 				<thead>
 					<tr>
-						<th class="tl-fixed" style="width:24px"><i class="bi bi-eye"></i></th>
-						<th class="tl-fixed" style="width:24px"><i class="bi bi-lock"></i></th>
-						<th class="tl-fixed" style="width:20px"></th>
+						<th class="tl-fixed"><i class="bi bi-eye"></i></th>
+						<th class="tl-fixed"><i class="bi bi-lock"></i></th>
+						<th class="tl-fixed"></th>
 						<th class="tl-fixed tl-label">Layer</th>
 						<!-- Dynamic frame-number ths added by timeline.js -->
 					</tr>

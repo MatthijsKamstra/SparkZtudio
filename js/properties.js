@@ -9,14 +9,19 @@ const STATE_FIELDS = [
 	['propScaleY', 'sy', 100, 1],
 	['propRotation', 'rot', 1, 1],
 	['propAlpha', 'alpha', 100, 1],
+	['propBlurX', 'blurX', 1, 1],
+	['propBlurY', 'blurY', 1, 1],
+	['propContrast', 'contrast', 100, 1],
+	['propReveal', 'reveal', 100, 1],
+	['propRevealAngle', 'revealAngle', 1, 1],
 ];
 
 /** Compact label + number input, half a row wide. */
-const field = (id, label, step = 1) => `
+const field = (id, label, step = 1, title = '') => `
 	<div class="col-6">
 		<div class="input-group input-group-sm prop-group">
 			<span class="input-group-text">${label}</span>
-			<input type="number" class="form-control" id="${id}" step="${step}">
+			<input type="number" class="form-control" id="${id}" step="${step}" title="${title}">
 		</div>
 	</div>`;
 
@@ -63,6 +68,12 @@ export class Properties {
 					${field('propScaleY', 'H%')}
 					${field('propRotation', '↻°')}
 					${field('propAlpha', 'A%')}
+					<div class="col-12 prop-info text-muted">Filters and mask</div>
+					${field('propBlurX', 'B↔', 1, 'Blur X')}
+					${field('propBlurY', 'B↕', 1, 'Blur Y')}
+					${field('propContrast', 'C%', 1, 'Contrast')}
+					${field('propReveal', 'M%', 1, 'Mask: visible part of the object')}
+					${field('propRevealAngle', 'M°', 1, 'Mask direction: 0 = from the left, 90 = from the top')}
 				</fieldset>
 				${this.appearanceMarkup(style)}
 				<div class="prop-divider d-flex align-items-center gap-2">
@@ -83,7 +94,8 @@ export class Properties {
 			el(id).addEventListener('change', (e) => {
 				let value = Number(e.target.value) / factor;
 				if (!Number.isFinite(value)) return;
-				if (key === 'alpha') value = Math.max(0, Math.min(1, value));
+				if (key === 'alpha' || key === 'reveal') value = Math.max(0, Math.min(1, value));
+				if (key === 'blurX' || key === 'blurY' || key === 'contrast') value = Math.max(0, value);
 				model.setLayerProps(layer.id, { [key]: value });
 			});
 		}

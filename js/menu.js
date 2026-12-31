@@ -1,7 +1,7 @@
 import { readImageFile } from './assets.js';
 import { CanvasMenu } from './canvas-menu.js';
-import { LocalStorageHandler } from './local-storage.js';
 import { Model } from './model/model.js';
+import { ProjectStore } from './project-store.js';
 
 /** Navbar menus (File, Edit, View, Layer) and the New Document dialog. */
 export class Menu {
@@ -22,6 +22,8 @@ export class Menu {
 
 		// File
 		wire('newFile', () => model.newFile());
+		wire('openFolder', () => model.openFolder());
+		wire('closeFile', () => model.closeFile());
 		wire('saveFile', () => model.saveFile());
 		wire('exportFile', () => model.exportFile());
 		wire('exportMovie', () => model.exportMovie());
@@ -81,6 +83,15 @@ export class Menu {
 		wire('duplicateLayer', () => model.duplicateLayer());
 		wire('distributeToLayers', () => model.distributeToLayers());
 
+		wire('startLayerHere', () => model.startLayerHere());
+
+		// Effects: <a data-effect="slideIn" data-direction="left">
+		document.querySelectorAll('[data-effect]').forEach((el) => el.addEventListener('click', (e) => {
+			e.preventDefault();
+			const { effect, ...options } = el.dataset;
+			model.applyEffect(effect, options);
+		}));
+
 		this.refreshRecentFiles();
 	}
 
@@ -93,11 +104,11 @@ export class Menu {
 		input.value = ''; // allow opening the same file again
 	}
 
-	/** File > Open Recent, from the last 5 projects stored in localStorage. */
-	refreshRecentFiles() {
+	/** File > Open Recent, from the last 5 opened projects. */
+	async refreshRecentFiles() {
 		const container = document.getElementById('recentFilesList');
 		if (!container) return;
-		const list = new LocalStorageHandler().getItem('projectFiles') || [];
+		const list = await new ProjectStore().get('projectFiles') || [];
 		container.innerHTML = '';
 		if (list.length === 0) {
 			container.innerHTML = '<li><span class="dropdown-item text-muted disabled small">No recent files</span></li>';

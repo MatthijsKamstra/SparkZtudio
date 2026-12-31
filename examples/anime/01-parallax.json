@@ -1,0 +1,202 @@
+{
+  "format": 2,
+  "exportName": "01-parallax",
+  "projectName": "01-parallax",
+  "description": "",
+  "creationDate": "2026-12-28T00:00:00.000Z",
+  "width": 960,
+  "height": 540,
+  "viewBox": [
+    0,
+    0,
+    960,
+    540
+  ],
+  "background": "#f6b13d",
+  "frameRate": 24,
+  "frameLength": 73,
+  "defs": "",
+  "fonts": [],
+  "layers": [
+    {
+      "id": "layer-1",
+      "name": "Cup",
+      "visible": true,
+      "locked": false,
+      "content": "<g><path d=\"M850 380h34a44 44 0 0 1 0 88h-40\" fill=\"none\" stroke=\"#e8eef2\" stroke-width=\"20\"/><path d=\"M680 340h176l-16 150a30 30 0 0 1-30 26h-84a30 30 0 0 1-30-26z\" fill=\"#f8fbfd\"/><ellipse cx=\"768\" cy=\"340\" rx=\"88\" ry=\"20\" fill=\"#d5dfe6\"/><ellipse cx=\"768\" cy=\"342\" rx=\"74\" ry=\"14\" fill=\"#4b2814\"/></g>",
+      "cx": 770,
+      "cy": 430,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 73,
+          "x": 11.6,
+          "y": 6.4,
+          "sx": 1.04,
+          "sy": 1.04,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    },
+    {
+      "id": "layer-2",
+      "name": "Book",
+      "visible": true,
+      "locked": false,
+      "content": "<g><path d=\"M340 130l-26 14v262l26 14z\" fill=\"#8f2f16\"/><rect x=\"340\" y=\"130\" width=\"236\" height=\"290\" rx=\"4\" fill=\"#e2552b\"/><rect x=\"362\" y=\"156\" width=\"192\" height=\"8\" fill=\"#ffd9a0\"/><text x=\"458\" y=\"250\" text-anchor=\"middle\" font-family=\"Arial, sans-serif\" font-weight=\"bold\" font-size=\"44\" fill=\"#fff3dc\">SPARK</text><circle cx=\"458\" cy=\"325\" r=\"34\" fill=\"none\" stroke=\"#ffd9a0\" stroke-width=\"8\"/></g>",
+      "cx": 445,
+      "cy": 270,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 73,
+          "x": -0.882,
+          "y": 0,
+          "sx": 1.025,
+          "sy": 1.025,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    },
+    {
+      "id": "layer-3",
+      "name": "Desk",
+      "visible": true,
+      "locked": false,
+      "content": "<g><rect x=\"-60\" y=\"390\" width=\"1080\" height=\"210\" fill=\"#7a4526\"/><rect x=\"-60\" y=\"390\" width=\"1080\" height=\"14\" fill=\"#a5643a\"/><path d=\"M0 440h420M520 470h440M120 510h500\" stroke=\"#653719\" stroke-width=\"4\"/></g>",
+      "cx": 480,
+      "cy": 470,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 73,
+          "x": 0,
+          "y": 3.175,
+          "sx": 1.016,
+          "sy": 1.016,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    },
+    {
+      "id": "layer-4",
+      "name": "Wall",
+      "visible": true,
+      "locked": false,
+      "content": "<g><rect x=\"-60\" y=\"-60\" width=\"1080\" height=\"660\" fill=\"#f6b13d\"/><rect x=\"600\" y=\"50\" width=\"250\" height=\"220\" rx=\"6\" fill=\"#ffe3a3\"/><path d=\"M725 50v220M600 160h250\" stroke=\"#d98a1f\" stroke-width=\"10\"/><circle cx=\"670\" cy=\"110\" r=\"26\" fill=\"#ff7a3c\"/></g>",
+      "cx": 480,
+      "cy": 270,
+      "keyframes": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "sx": 1,
+          "sy": 1,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": true,
+          "ease": 0,
+          "blank": false
+        },
+        {
+          "frame": 73,
+          "x": 0,
+          "y": 0,
+          "sx": 1.01,
+          "sy": 1.01,
+          "rot": 0,
+          "alpha": 1,
+          "blurX": 0,
+          "blurY": 0,
+          "contrast": 1,
+          "reveal": 1,
+          "revealAngle": 0,
+          "tween": false,
+          "ease": 0,
+          "blank": false
+        }
+      ]
+    }
+  ]
+}

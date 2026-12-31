@@ -21,7 +21,8 @@
 #canvasWrapper #svgWrapper #svg-container {
   border: 1px solid var(--bs-border-color);
   display: block;
-  margin: auto;
+  flex-shrink: 0; /* with margin 0 a stage larger than the wrapper stays centred */
+  margin: 0;
   background-color: white;
   background: repeating-conic-gradient(#aaa 0% 25%, transparent 0% 50%) 50% /
     20px 20px;
