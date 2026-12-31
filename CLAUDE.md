@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Spark Studio** is een lichte Flash-variant in de browser: SVG-lagen op een stage, keyframes met motion tweens, opslaan als JSON, export naar MP4/WebM. Doel: korte, simpele animaties voor het web, zo dicht mogelijk bij Flash en zo makkelijk mogelijk, met anime-trucs die met stilstaande beelden beweging suggereren. Persoonlijk leerproject: single-user, geen cloud, Chrome-first, later een desktop-wrapper (Electron of Tauri).
 
-Vanilla JS met ES modules, geen framework en geen buildstap. Bootstrap 5, Bootstrap Icons en Mediabunny (video-encoder) komen van een CDN; `bootstrap` is een global.
+Vanilla JS met ES modules, geen framework en geen buildstap. Bootstrap 5, Bootstrap Icons, Mediabunny (video-encoder) en gifenc (GIF) komen van een CDN; `bootstrap` is een global.
 
 ## Commando's
 
@@ -42,7 +42,7 @@ Import, sanitizing en `normalizeProject` gebruiken `DOMParser` en werken alleen 
 - `js/model/effects.js`: het Effects-menu als pure functies (`applyEffect(project, name, options)`). Effecten schrijven alleen gewone keyframes; `modulate` legt ze over bestaande animatie zonder cuts of holds te breken. Ook bedoeld als ingang voor scripts en een latere MCP.
 - `js/model/model.js`: alle state (`ProjectVars`, `currentFrame`, `selectedLayerId`), undo/redo, playback en alle mutaties.
 - `js/canvas.js`, `js/timeline.js`, `js/properties.js`: de drie views die `Model.notify` bijwerkt.
-- `js/export-video.js`: rendert elk frame via `renderFrameSvg` naar een canvas en encodeert met WebCodecs, dus onafhankelijk van afspeelsnelheid.
+- `js/export-video.js`: rendert elk frame via `renderFrameSvg` naar een canvas en encodeert met WebCodecs, dus onafhankelijk van afspeelsnelheid. GIF gaat via gifenc (CDN); `js/model/gif-frames.js` bepaalt timing en afmeting.
 - `js/documents.js`: tabs en projectmap (File System Access API, met download als terugval).
 - `js/assets.js`: Google Fonts en rasterafbeeldingen omzetten naar ingebedde data-URL's.
 

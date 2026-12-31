@@ -37,6 +37,6 @@ Een lichte Flash-variant in de browser voor korte, simpele animaties voor het we
 ## Antwoorden op open vragen
 
 - **Browsers**: alleen moderne. Opslaan in een map kan alleen in Chrome en Edge; elders wordt een bestand gedownload.
-- **Exportformaten**: MP4 en WebM. GIF of APNG staat op de TODO.
+- **Exportformaten**: MP4, WebM en GIF.
 - **Vormen**: rechthoek, ovaal, lijn, tekst, en alles uit een geïmporteerde SVG of afbeelding.
 - **Samenwerken**: nee.
