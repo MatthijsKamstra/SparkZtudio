@@ -1,0 +1,18 @@
+{
+  "name": "spark-studio",
+  "productName": "Spark Studio",
+  "version": "0.6.0",
+  "description": "Short, simple animations for the web, the way Flash did",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "package": "electron-packager . --out=dist --overwrite --ignore='^/(dist|test|examples|images|\\.claude|\\.vscode)($|/)'"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.3"
+  }
+}

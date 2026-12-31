@@ -6,6 +6,18 @@ Make short, simple animations for the web, the way Flash did. Tricks from limite
 
 ### 1. Run it
 
+Spark is one app with two ways to start it. The editor is the same; the desktop app reads and writes your files directly and opens the last project folder again.
+
+**Desktop (Electron, needs [Node.js](https://nodejs.org))**
+
+```bash
+npm install
+npm start           # run it
+npm run package     # or make a double-clickable app in dist/
+```
+
+**Browser**
+
 ES modules need a web server (opening `index.html` via `file://` does not work):
 
 ```bash
@@ -75,7 +87,7 @@ The application look is one stylesheet on top of Bootstrap: `css/app-theme.css`.
 ## 🧪 Tests
 
 ```bash
-node --test test/*.test.mjs
+npm test
 ```
 
 ## 🐛 Known limits
